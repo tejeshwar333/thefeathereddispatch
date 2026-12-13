@@ -139,7 +139,7 @@ textarea.handwriting{min-height:190px;resize:vertical}
 .meta-box small{display:block;color:#66808a;text-transform:uppercase;letter-spacing:.12em;font-size:.65rem;font-weight:800;margin-bottom:5px}
 .meta-box strong{overflow-wrap:anywhere;color:var(--deep)}
 .access-card{max-width:500px;margin:22px auto 0}
-.copy-code{font-family:monospace;font-size:1.35rem;letter-spacing:.18em;color:var(--deep);background:#fff;border:1px dashed var(--orange);padding:13px;border-radius:10px;text-align:center}
+.copy-code{font-family:monospace;font-size:1.15rem;letter-spacing:.12em;color:var(--deep);background:#fff;border:1px dashed var(--orange);padding:13px;border-radius:10px;text-align:center;word-break:break-all}
 .footer{color:#c6e3ed;text-align:center;font-size:.7rem;letter-spacing:.12em;margin-top:18px}
 .hidden{display:none!important}
 @media(max-width:650px){
@@ -163,7 +163,7 @@ textarea.handwriting{min-height:190px;resize:vertical}
         <label class="field-label" for="userNameInput">Your name or nickname</label>
         <input id="userNameInput" type="text" maxlength="40" autocomplete="nickname" placeholder="Write your name here...">
         <label class="field-label field-gap" for="dispatchCodeInput">Dispatch code</label>
-        <input id="dispatchCodeInput" type="text" maxlength="20" autocomplete="off" placeholder="Create a dispatch code (e.g. 1234)...">
+        <input id="dispatchCodeInput" type="text" maxlength="2000" autocomplete="off" placeholder="Create a dispatch code (e.g. 1234)...">
         <div class="actions"><button class="btn" id="enterBtn">Enter the Post Office</button></div>
         <p class="note">Letters are delivered to the recipient name and private dispatch code you provide.</p>
       </div>
@@ -194,7 +194,7 @@ textarea.handwriting{min-height:190px;resize:vertical}
           <label class="field-label" for="receiverName">Recipient name</label>
           <input id="receiverName" type="text" maxlength="40" placeholder="Your name or nickname">
           <label class="field-label field-gap" for="accessCode">Private dispatch code</label>
-          <input id="accessCode" type="text" maxlength="20" autocomplete="off" placeholder="Enter your private code">
+          <input id="accessCode" type="text" maxlength="2000" autocomplete="off" placeholder="Enter your private code">
           <div class="actions"><button class="btn" id="retrieveBtn">Find My Letter</button></div>
           <div id="receiverFeedback" aria-live="polite"></div>
         </div>
@@ -338,8 +338,9 @@ const BIRDS = [
   {file:"pigeon3.png",name:"Azurelle"}
 ];
 const STORAGE_PREFIX = "feathered_dispatch_letter_";
+const PORTABLE_PREFIX = "FD1-";
 const state = {
-  userName:"",dispatchCode:"",to:"",from:"",subject:"",message:"",
+  userName:"",dispatchCode:"",portableCode:"",to:"",from:"",subject:"",message:"",
   waxColour:WAX_COLOURS[0].hex,seal:"🪼",stamp:STAMPS[0],
   pigeon:BIRDS[0].file,pigeonName:BIRDS[0].name,
   currentLetter:null
@@ -366,6 +367,23 @@ async function makeDocumentId(recipient,code){
     return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
   }
   return encodeURIComponent(source);
+}
+function encodePortableLetter(payload){
+  const json=JSON.stringify(payload);
+  const bytes=new TextEncoder().encode(json);
+  let binary="";
+  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+  return PORTABLE_PREFIX+btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodePortableLetter(code){
+  const trimmed=code.trim();
+  if(!trimmed.toUpperCase().startsWith(PORTABLE_PREFIX))return null;
+  let base64=trimmed.slice(PORTABLE_PREFIX.length).replace(/-/g,"+").replace(/_/g,"/");
+  while(base64.length%4)base64+="=";
+  const binary=atob(base64);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 function saveLetterLocally(docId,payload){
   localStorage.setItem(STORAGE_PREFIX+docId,JSON.stringify(payload));
@@ -411,10 +429,11 @@ function selectBird(file,name){
 }
 function enterPostOffice(){
   const name=$("userNameInput").value.trim();
-  const code=$("dispatchCodeInput").value.trim().toUpperCase();
+  const code=$("dispatchCodeInput").value.trim();
   if(!name){alert("Please enter your name or nickname first.");$("userNameInput").focus();return;}
   state.userName=name;
-  state.dispatchCode=code;
+  state.dispatchCode=code.toUpperCase();
+  state.portableCode=code.toUpperCase().startsWith(PORTABLE_PREFIX)?code:"";
   $("displayUserName").textContent=name;
   show("screen-menu");
 }
@@ -427,8 +446,8 @@ function switchMode(mode){
     if(!$("receiverName").value.trim()&&state.userName){
       $("receiverName").value=state.userName;
     }
-    if(!$("accessCode").value.trim()&&state.dispatchCode){
-      $("accessCode").value=state.dispatchCode;
+    if(!$("accessCode").value.trim()&&(state.portableCode||state.dispatchCode)){
+      $("accessCode").value=state.portableCode||state.dispatchCode;
     }
   }
   $("receiverFeedback").innerHTML="";$("receivedArea").classList.add("hidden");
@@ -459,10 +478,9 @@ async function dispatch(){
   bird.style.transition="none";bird.style.left="-130px";bird.style.top="48%";
   requestAnimationFrame(()=>setTimeout(()=>{bird.style.transition="left 2.5s ease-in,top 2.5s ease-in";bird.style.left="110%";bird.style.top="12%";},100));
   try{
-    const typedCode=$("dispatchCodeInput").value.trim().toUpperCase();
-    const code=typedCode||state.dispatchCode||randomCode(10);
+    const typedCode=$("dispatchCodeInput").value.trim();
+    const code=(typedCode||state.dispatchCode||randomCode(10)).toUpperCase();
     state.dispatchCode=code;
-    const docId=await makeDocumentId(state.to,code);
     const payload={
       recipient:state.to,recipientKey:normaliseName(state.to),
       sender:state.from,subject:state.subject,message:state.message,
@@ -472,17 +490,20 @@ async function dispatch(){
       createdAt:new Date().toISOString(),
       schemaVersion:1
     };
+    const docId=await makeDocumentId(state.to,code);
     saveLetterLocally(docId,payload);
+    const portable=encodePortableLetter(payload);
+    state.portableCode=portable;
     setTimeout(()=>{
       sky.style.display="none";btn.disabled=false;
       $("dispatchResult").classList.remove("hidden");
       $("dispatchResult").innerHTML="";
       const box=document.createElement("div");box.className="notice success";
       const title=document.createElement("strong");title.textContent="Your pigeon is on its way!";
-      const para=document.createElement("p");para.textContent="Share this private dispatch code with "+state.to+". They must enter the exact recipient name and this code on the same website.";
-      const codeBox=document.createElement("div");codeBox.className="copy-code";codeBox.textContent=code;
-      const copy=document.createElement("button");copy.className="btn secondary";copy.textContent="Copy Dispatch Code";
-      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Copied!";}catch(e){copy.textContent="Select and copy the code";}});
+      const para=document.createElement("p");para.textContent="Share your dispatch code ("+code+") for the same device, or share the cross-device code below so "+state.to+" can open it on another device.";
+      const codeBox=document.createElement("div");codeBox.className="copy-code";codeBox.textContent=portable;
+      const copy=document.createElement("button");copy.className="btn secondary";copy.textContent="Copy Cross-Device Code";
+      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(portable);copy.textContent="Copied!";}catch(e){copy.textContent="Select and copy the code";}});
       const warning=document.createElement("p");warning.className="note";warning.textContent="Keep this code private. Anyone who has both the exact recipient name and this code can open this letter.";
       box.append(title,para,codeBox,copy,warning);$("dispatchResult").appendChild(box);
       show("screen-pigeon");
@@ -494,16 +515,20 @@ async function dispatch(){
   }
 }
 async function retrieveLetter(){
-  const btn=$("retrieveBtn"),name=$("receiverName").value.trim(),code=$("accessCode").value.trim().toUpperCase();
-  if(!name||!code){setFeedback("receiverFeedback","Enter both your recipient name and private dispatch code.","notice error");return;}
-  if(state.dispatchCode&&code!==state.dispatchCode){
+  const btn=$("retrieveBtn"),name=$("receiverName").value.trim(),rawCode=$("accessCode").value.trim();
+  const upperCode=rawCode.toUpperCase();
+  if(!name||!rawCode){setFeedback("receiverFeedback","Enter both your recipient name and private dispatch code.","notice error");return;}
+  if(state.dispatchCode&&upperCode!==state.dispatchCode&&rawCode!==state.portableCode){
     setFeedback("receiverFeedback","That dispatch code does not match the code entered on the home screen.","notice error");
     return;
   }
   btn.disabled=true;setFeedback("receiverFeedback","Searching the post office archives...","notice");
   try{
-    const docId=await makeDocumentId(name,code);
-    const data=loadLetterLocally(docId);
+    let data=decodePortableLetter(rawCode);
+    if(!data){
+      const docId=await makeDocumentId(name,upperCode);
+      data=loadLetterLocally(docId);
+    }
     if(!data){setFeedback("receiverFeedback","No letter matched that exact name and code. Check both details and try again.","notice error");btn.disabled=false;return;}
     if(normaliseName(name)!==data.recipientKey){setFeedback("receiverFeedback","The recipient name does not match this letter.","notice error");btn.disabled=false;return;}
     state.currentLetter=data;
@@ -560,6 +585,3 @@ document.addEventListener("DOMContentLoaded",()=>{
 </script>
 </body>
 </html>
-```[cite: 1]
-
-Try sending as Sandra with code `12345` to `John`, then test receiving as `John` with code `12345` in the same browser—let me know if it pops right up for you!
