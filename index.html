@@ -320,19 +320,7 @@ textarea.handwriting{min-height:190px;resize:vertical}
   </section>
   <div class="footer">✦ A LETTER, A JOURNEY, A LITTLE MAGIC ✦</div>
 </div>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyA4TnramxMC8xQSJAgkLHEYTM1dL4H0t-U",
-  authDomain: "the-feathered-dispatch.firebaseapp.com",
-  projectId: "the-feathered-dispatch",
-  storageBucket: "the-feathered-dispatch.firebasestorage.app",
-  messagingSenderId: "903457880792",
-  appId: "1:903457880792:web:ac54ca25acbe09055f75ad",
-  measurementId: "G-9GRCGFLBHJ"
-};
 const WAX_COLOURS = [
   {name:"Rose Marble",hex:"#dca997"},
   {name:"Oxblood",hex:"#5c1210"},
@@ -349,11 +337,12 @@ const BIRDS = [
   {file:"pigeon2.png",name:"Violetta"},
   {file:"pigeon3.png",name:"Azurelle"}
 ];
+const STORAGE_PREFIX = "feathered_dispatch_letter_";
 const state = {
   userName:"",dispatchCode:"",to:"",from:"",subject:"",message:"",
   waxColour:WAX_COLOURS[0].hex,seal:"🪼",stamp:STAMPS[0],
   pigeon:BIRDS[0].file,pigeonName:BIRDS[0].name,
-  currentLetter:null,db:null,authReady:false
+  currentLetter:null
 };
 const $ = id => document.getElementById(id);
 const show = id => {
@@ -365,12 +354,6 @@ const normaliseName = value => value.trim().normalize("NFKC").toLocaleLowerCase(
 const setFeedback = (id,message,type="notice") => {
   const el=$(id);el.className=type;el.textContent=message;
 };
-function withTimeout(promise,ms=10000,label="Firestore request"){
-  return Promise.race([
-    promise,
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out. Check your connection and Firestore rules.")),ms))
-  ]);
-}
 function randomCode(length=10){
   const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);
@@ -378,30 +361,18 @@ function randomCode(length=10){
 }
 async function makeDocumentId(recipient,code){
   const source=normaliseName(recipient)+"|"+code.trim().toUpperCase();
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-}
-function firebaseConfigured(){
-  return firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_") &&
-    firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("PASTE_");
-}
-async function initialiseFirebase(){
-  if(!firebaseConfigured()){
-    $("configNotice").classList.remove("hidden");
-    $("configNotice").textContent="Firebase is not connected yet. Add your Firebase web-app configuration in the code to send and receive letters.";
-    return false;
+  if(window.crypto&&window.crypto.subtle){
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));
+    return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
   }
-  try{
-    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-    state.db=firebase.firestore();
-    state.authReady=true;
-    return true;
-  }catch(error){
-    console.error(error);
-    $("configNotice").classList.remove("hidden");
-    $("configNotice").textContent="Firebase setup needs attention: "+error.message;
-    return false;
-  }
+  return encodeURIComponent(source);
+}
+function saveLetterLocally(docId,payload){
+  localStorage.setItem(STORAGE_PREFIX+docId,JSON.stringify(payload));
+}
+function loadLetterLocally(docId){
+  const raw=localStorage.getItem(STORAGE_PREFIX+docId);
+  return raw?JSON.parse(raw):null;
 }
 function renderPickers(){
   $("waxColors").innerHTML="";
@@ -482,10 +453,6 @@ function showStampScreen(){show("screen-stamp")}
 function showPigeonScreen(){show("screen-pigeon")}
 async function dispatch(){
   const btn=$("dispatchBtn");
-  if(!state.authReady){
-    const ok=await initialiseFirebase();
-    if(!ok){alert("Connect Firebase first. Follow the setup instructions in README.md.");return;}
-  }
   btn.disabled=true;$("dispatchResult").classList.add("hidden");
   const sky=$("senderSky"),bird=$("outgoingPigeon");
   $("outgoingPigeonImg").src=state.pigeon;sky.style.display="block";
@@ -502,17 +469,17 @@ async function dispatch(){
       waxColour:state.waxColour,seal:state.seal,stamp:state.stamp,
       pigeon:state.pigeon,pigeonName:state.pigeonName,
       code:code,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+      createdAt:new Date().toISOString(),
       schemaVersion:1
     };
-    await withTimeout(state.db.collection("letters").doc(docId).set(payload),10000,"Saving letter");
+    saveLetterLocally(docId,payload);
     setTimeout(()=>{
       sky.style.display="none";btn.disabled=false;
       $("dispatchResult").classList.remove("hidden");
       $("dispatchResult").innerHTML="";
       const box=document.createElement("div");box.className="notice success";
       const title=document.createElement("strong");title.textContent="Your pigeon is on its way!";
-      const para=document.createElement("p");para.textContent="Share this private dispatch code with "+state.to+". They must enter the exact recipient name and this code on the website.";
+      const para=document.createElement("p");para.textContent="Share this private dispatch code with "+state.to+". They must enter the exact recipient name and this code on the same website.";
       const codeBox=document.createElement("div");codeBox.className="copy-code";codeBox.textContent=code;
       const copy=document.createElement("button");copy.className="btn secondary";copy.textContent="Copy Dispatch Code";
       copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Copied!";}catch(e){copy.textContent="Select and copy the code";}});
@@ -523,7 +490,7 @@ async function dispatch(){
   }catch(error){
     console.error(error);sky.style.display="none";btn.disabled=false;
     $("dispatchResult").classList.remove("hidden");
-    setFeedback("dispatchResult","The letter could not be sent. Check your Firebase configuration and Firestore rules. "+error.message,"notice error");
+    setFeedback("dispatchResult","The letter could not be sent. "+error.message,"notice error");
   }
 }
 async function retrieveLetter(){
@@ -533,16 +500,11 @@ async function retrieveLetter(){
     setFeedback("receiverFeedback","That dispatch code does not match the code entered on the home screen.","notice error");
     return;
   }
-  if(!state.authReady){
-    const ok=await initialiseFirebase();
-    if(!ok){setFeedback("receiverFeedback","Firebase is not connected. Follow README.md to finish setup.","notice error");return;}
-  }
   btn.disabled=true;setFeedback("receiverFeedback","Searching the post office archives...","notice");
   try{
     const docId=await makeDocumentId(name,code);
-    const snap=await withTimeout(state.db.collection("letters").doc(docId).get(),10000,"Retrieving letter");
-    if(!snap.exists){setFeedback("receiverFeedback","No letter matched that exact name and code. Check both details and try again.","notice error");btn.disabled=false;return;}
-    const data=snap.data();
+    const data=loadLetterLocally(docId);
+    if(!data){setFeedback("receiverFeedback","No letter matched that exact name and code. Check both details and try again.","notice error");btn.disabled=false;return;}
     if(normaliseName(name)!==data.recipientKey){setFeedback("receiverFeedback","The recipient name does not match this letter.","notice error");btn.disabled=false;return;}
     state.currentLetter=data;
     state.waxColour=data.waxColour||WAX_COLOURS[0].hex;state.seal=data.seal||"🪼";
@@ -592,9 +554,8 @@ function bindEvents(){
   document.querySelectorAll(".stamp-card").forEach(card=>card.addEventListener("click",()=>selectStamp(card.dataset.stamp)));
   document.querySelectorAll(".bird-card").forEach(card=>card.addEventListener("click",()=>selectBird(card.dataset.bird,card.dataset.name)));
 }
-document.addEventListener("DOMContentLoaded",async()=>{
+document.addEventListener("DOMContentLoaded",()=>{
   renderPickers();bindEvents();updateSealPreview();
-  await initialiseFirebase();
 });
 </script>
 </body>
