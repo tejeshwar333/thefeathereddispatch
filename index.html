@@ -1,582 +1,1466 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#012438">
-<title>The Feathered Dispatch</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=IM+Fell+English:ital@0;1&family=Italianno&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{
-  --deep:#012438;--foam:#DBF4FC;--orange:#F16F1B;--ink:#10232c;
-  --paper:#f8fbf9;--muted:#58717b;--line:rgba(1,36,56,.18);
-  --gold:#d8a64b;--shadow:0 22px 60px rgba(0,20,31,.20);
-  --hand:'Italianno',cursive;--serif:'Cormorant Garamond',serif;
-}
-*{box-sizing:border-box}
-html{min-height:100%;background:var(--deep)}
-body{
- margin:0;min-height:100vh;padding:28px 16px 48px;color:var(--ink);
- font-family:'Manrope',sans-serif;
- background:
- radial-gradient(ellipse at 12% 8%,rgba(241,111,27,.19),transparent 28%),
- radial-gradient(ellipse at 88% 82%,rgba(219,244,252,.15),transparent 30%),
- linear-gradient(135deg,#012438 0%,#07364b 52%,#012438 100%);
- background-attachment:fixed;
-}
-button,input,textarea{font:inherit}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
-.shell{width:min(920px,100%);margin:auto}
-.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 18px;color:var(--foam);font-size:.72rem;letter-spacing:.22em;text-transform:uppercase}
-.topline .ornament{color:var(--orange);letter-spacing:.35em}
-.screen{
- display:none;position:relative;overflow:hidden;padding:clamp(24px,5vw,48px);
- border:1px solid rgba(219,244,252,.7);border-radius:25px;
- background:linear-gradient(145deg,#f8fdff 0%,#DBF4FC 100%);
- box-shadow:var(--shadow),inset 0 1px 0 #fff;
-}
-.screen.active{display:block;animation:rise .42s ease both}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.screen:before{content:"";position:absolute;inset:10px;border:1px solid rgba(1,36,56,.12);border-radius:18px;pointer-events:none}
-.content{position:relative;z-index:1}
-h1,h2,h3{font-family:var(--serif);color:var(--deep);margin:0 0 10px;line-height:1.05}
-h1{font-size:clamp(2.7rem,7vw,5rem);font-weight:600;letter-spacing:-.035em}
-h2{font-size:clamp(2rem,5vw,3.15rem);font-weight:600}
-h3{font-size:1.75rem}
-p{line-height:1.65}
-.subtitle{color:#42616e;margin:0 auto 26px;max-width:620px}
-.eyebrow{color:var(--orange);font-size:.7rem;font-weight:800;letter-spacing:.24em;text-transform:uppercase;margin-bottom:13px}
-.hero-mark{font-size:2.2rem;color:var(--orange);margin-bottom:12px}
-.name-panel{max-width:440px;margin:30px auto 0}
-.field-label{display:block;text-align:left;color:var(--deep);font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
-input[type=text],textarea{
- width:100%;border:1.5px solid #8bb5c4;border-radius:12px;background:#fff;color:#14252d;
- padding:14px 15px;transition:border .2s,box-shadow .2s;
-}
-input[type=text]:focus,textarea:focus{border-color:var(--orange);box-shadow:0 0 0 4px rgba(241,111,27,.13);outline:none}
-input::placeholder,textarea::placeholder{color:#8298a0}
-.btn{
- border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:12px 23px;
- background:linear-gradient(135deg,#f78336,#F16F1B 58%,#d9550c);color:#fff;
- font-weight:800;letter-spacing:.035em;box-shadow:0 7px 18px rgba(241,111,27,.25),inset 0 1px 0 rgba(255,255,255,.35);
- transition:transform .18s,filter .18s,box-shadow .18s;
-}
-.btn:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 10px 22px rgba(241,111,27,.3)}
-.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
-.btn.secondary{background:linear-gradient(135deg,#16485e,#012438);box-shadow:0 7px 18px rgba(1,36,56,.2)}
-.btn.ghost{background:transparent;color:var(--deep);border:1px solid #7ba2b0;box-shadow:none}
-.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
-.note{font-size:.8rem;color:#58717b}
-.notice{padding:12px 15px;border-radius:12px;background:#fff3e9;border:1px solid #f3bd96;color:#71350f;font-size:.86rem;line-height:1.5;margin:16px 0}
-.notice.success{background:#eaf8f2;border-color:#9bd5bd;color:#15583e}
-.notice.error{background:#fff0ef;border-color:#e6aaa5;color:#8b2923}
-.brand-chip{display:inline-flex;align-items:center;gap:8px;color:var(--deep);font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.brand-chip:before{content:"";width:25px;height:2px;background:var(--orange)}
-.welcome-name{color:var(--orange);font-style:italic}
-.tabs{display:flex;gap:8px;justify-content:center;margin:24px 0}
-.tab{border:1px solid #8bb5c4;background:transparent;color:var(--deep);border-radius:999px;padding:10px 23px;font-weight:800}
-.tab.active{background:var(--deep);color:var(--foam);border-color:var(--deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-.envelope-launch{
- width:min(370px,100%);margin:22px auto 0;padding:22px 18px 19px;
- border:2px dashed #e18b52;border-radius:20px;background:linear-gradient(145deg,#fff,#edfaff);
- color:var(--deep);display:flex;flex-direction:column;align-items:center;gap:12px;
- transition:transform .22s,box-shadow .22s,border-color .22s;
-}
-.envelope-launch:hover{transform:translateY(-4px);border-color:var(--orange);box-shadow:0 14px 30px rgba(1,36,56,.12)}
-.envelope-launch img{width:220px;height:145px;object-fit:contain}
-.envelope-launch strong{font-family:var(--serif);font-size:1.45rem}
-.panel{background:rgba(255,255,255,.78);border:1px solid #b7d4dd;border-radius:16px;padding:18px;text-align:left}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.form-grid .wide{grid-column:1/-1}
-textarea.handwriting,input.handwriting{font-family:var(--hand);font-size:1.8rem;line-height:1.3;color:#172b33}
-textarea.handwriting{min-height:190px;resize:vertical}
-.letter-label{font-family:var(--serif);font-size:1.15rem;font-weight:700;color:var(--deep);margin-bottom:7px;display:block}
-.helper{font-size:.75rem;color:#607a84;margin-top:6px}
-.stage{
- position:relative;width:min(360px,100%);height:230px;margin:24px auto 22px;
- background:linear-gradient(145deg,#f5a56e,#d86a32 55%,#b64b1e);
- border:1px solid rgba(1,36,56,.25);border-radius:12px;box-shadow:0 16px 28px rgba(1,36,56,.2);
- overflow:hidden;perspective:800px;
-}
-.slip{position:absolute;left:7%;right:7%;bottom:14px;height:180px;background:#fffdf7;border:1px solid #d8d0bd;padding:12px 15px;font:1.4rem var(--hand);color:#25343a;overflow:hidden;transition:transform .9s ease;z-index:1}
-.slip.tucked{transform:translateY(160px)}
-.pocket{position:absolute;inset:0;z-index:2;background:linear-gradient(145deg,transparent 49.5%,rgba(1,36,56,.17) 50%),linear-gradient(215deg,transparent 49.5%,rgba(1,36,56,.12) 50%);pointer-events:none}
-.flap{position:absolute;top:0;left:0;width:0;height:0;border-left:180px solid transparent;border-right:180px solid transparent;border-top:125px solid #f8c59f;transform-origin:top;transform:rotateX(180deg);transition:transform .8s ease .45s;z-index:3}
-.flap.closed{transform:rotateX(0)}
-.seal-preview{position:absolute;z-index:4;top:96px;left:50%;transform:translate(-50%,-50%) scale(0);width:62px;height:62px;border-radius:50%;display:grid;place-items:center;border:3px solid rgba(255,255,255,.7);box-shadow:0 5px 12px #0005,inset 0 3px 5px #fff8;font-size:1.65rem;transition:transform .4s cubic-bezier(.18,.89,.32,1.28)}
-.seal-preview.visible{transform:translate(-50%,-50%) scale(1)}
-.picker-title{font-family:var(--serif);font-size:1.25rem;font-weight:700;color:var(--deep);margin:18px 0 10px}
-.swatches,.emoji-grid,.stamp-grid,.bird-grid{display:flex;justify-content:center;gap:11px;flex-wrap:wrap}
-.swatch{width:43px;height:43px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #01243835;position:relative}
-.swatch.selected{outline:3px solid var(--orange);outline-offset:3px;transform:scale(1.08)}
-.swatch:focus-visible{outline:3px solid var(--orange)}
-.emoji-option{width:48px;height:48px;border:1px solid #a8c8d2;border-radius:13px;background:#fff;font-size:1.55rem;box-shadow:0 3px 8px #01243810}
-.emoji-option.selected{border:2px solid var(--orange);background:#fff2e8;transform:translateY(-2px)}
-.stamp-card{width:105px;height:132px;border:2px dotted #8baab5;background:white;padding:6px;border-radius:7px;cursor:pointer;transition:.2s;box-shadow:0 5px 12px #01243812}
-.stamp-card img{width:100%;height:100%;object-fit:contain}
-.stamp-card.selected{border:2px solid var(--orange);box-shadow:0 7px 17px #f16f1b35;transform:translateY(-3px)}
-.bird-card{width:min(190px,30%);min-width:145px;border:1px solid #b5d0d9;background:#fff;border-radius:16px;padding:13px;cursor:pointer;transition:.2s}
-.bird-card img{width:100%;height:105px;object-fit:contain}
-.bird-card strong{font-family:var(--serif);font-size:1.3rem;color:var(--deep)}
-.bird-card.selected{border:2px solid var(--orange);box-shadow:0 8px 20px #f16f1b25;transform:translateY(-3px)}
-.sky{display:none;position:relative;height:220px;margin:22px 0 0;border:1px solid #a6cbd8;border-radius:17px;overflow:hidden;background:linear-gradient(180deg,#DBF4FC 0%,#b9e1ee 58%,#f9fbf8 100%)}
-.sky:before,.sky:after{content:"";position:absolute;border-radius:50%;background:#fff9;width:170px;height:45px;filter:blur(2px);top:35px;left:12%}
-.sky:after{top:105px;left:66%;width:210px}
-.flyer{position:absolute;z-index:2;top:45%;left:-150px;display:flex;flex-direction:column;align-items:center;transition:left 2.5s ease-in,top 2.5s ease-in}
-.flyer img{width:105px;height:100px;object-fit:contain;animation:flap .38s infinite alternate}
-.mini-envelope{width:48px;height:30px;margin-top:-12px;border:1px solid #a84c20;border-radius:4px;background:linear-gradient(145deg,#fff,#f5b27e);box-shadow:0 3px 7px #01243835}
-@keyframes flap{to{transform:translateY(5px) rotate(4deg)}}
-.stamp-on-env{position:absolute;z-index:5;right:14px;top:13px;width:54px;height:67px;background:#fff;padding:4px;border:2px dotted #45636e;display:none}
-.stamp-on-env img{width:100%;height:100%;object-fit:contain}
-.delivered-card{margin-top:20px;text-align:left}
-.read-letter{white-space:pre-wrap;overflow-wrap:anywhere;font:2rem/1.3 var(--hand);color:#26383f;background:#fffdf8;border:1px solid #e1d7c4;border-radius:12px;padding:18px;min-height:130px}
-.meta-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.meta-box{background:#fff;border:1px solid #c4dce3;border-radius:11px;padding:12px}
-.meta-box small{display:block;color:#66808a;text-transform:uppercase;letter-spacing:.12em;font-size:.65rem;font-weight:800;margin-bottom:5px}
-.meta-box strong{overflow-wrap:anywhere;color:var(--deep)}
-.access-card{max-width:500px;margin:22px auto 0}
-.copy-code{font-family:monospace;font-size:1.35rem;letter-spacing:.18em;color:var(--deep);background:#fff;border:1px dashed var(--orange);padding:13px;border-radius:10px;text-align:center}
-.footer{color:#c6e3ed;text-align:center;font-size:.7rem;letter-spacing:.12em;margin-top:18px}
-.hidden{display:none!important}
-@media(max-width:650px){
- body{padding:15px 10px 30px}.screen{padding:28px 19px;border-radius:19px}
- .form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}
- .bird-card{width:100%;max-width:280px}.bird-grid{align-items:stretch}
- .meta-row{grid-template-columns:1fr}.topline{font-size:.58rem}
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Feathered Dispatch — Vintage Pigeon Post</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --parchment: #f7efe0;
+      --parchment-deep: #eadbc0;
+      --ink: #2c1e14;
+      --ink-muted: #6c5543;
+      --brass: #a67c37;
+      --crimson: #8f2d24;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(212, 175, 110, 0.22), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(143, 45, 36, 0.12), transparent 45%),
+        linear-gradient(160deg, #efe2c8 0%, #e4d1b0 55%, #d8c098 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-vintage {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .parchment-card {
+      background: linear-gradient(180deg, #fbf5ea 0%, #f3e6ce 100%);
+      border: 1px solid rgba(138, 102, 52, 0.28);
+      box-shadow:
+        0 14px 35px -10px rgba(44, 30, 20, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .letter-paper {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 31px,
+          rgba(138, 102, 52, 0.14) 32px
+        ),
+        linear-gradient(180deg, #fffdf8 0%, #f8eed9 100%);
+      box-shadow:
+        0 18px 40px -12px rgba(44, 30, 20, 0.25),
+        inset 0 0 0 1px rgba(166, 124, 55, 0.25);
+    }
+
+    /* Pigeon Flight Animation */
+    @keyframes pigeonAscend {
+      0% {
+        transform: translateY(45px) scale(0.95);
+        opacity: 0;
+      }
+      18% {
+        opacity: 1;
+      }
+      55% {
+        transform: translateY(-48px) scale(1.03);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-195px) scale(0.88);
+        opacity: 0;
+      }
+    }
+
+    @keyframes wingFlap {
+      0%, 100% {
+        transform: rotate(0deg) translateY(0px);
+      }
+      50% {
+        transform: rotate(-7deg) translateY(-5px);
+      }
+    }
+
+    @keyframes cloudDrift {
+      0% {
+        transform: translateX(-12px);
+      }
+      50% {
+        transform: translateX(12px);
+      }
+      100% {
+        transform: translateX(-12px);
+      }
+    }
+
+    @keyframes sealPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 8px 20px rgba(44, 30, 20, 0.28);
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 12px 26px rgba(44, 30, 20, 0.36);
+      }
+    }
+
+    .animate-pigeon-ascend {
+      animation: pigeonAscend 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-wing-flap {
+      animation: wingFlap 0.45s ease-in-out infinite;
+    }
+
+    .animate-cloud-drift {
+      animation: cloudDrift 5s ease-in-out infinite;
+    }
+
+    .animate-seal-pulse {
+      animation: sealPulse 2.2s ease-in-out infinite;
+    }
+
+    .wax-seal {
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .wax-seal:hover {
+      transform: scale(1.06);
+      filter: brightness(1.05);
+    }
+  </style>
 </head>
-<body>
-<div class="shell">
-  <div class="topline"><span class="ornament">✦ ✧ ✦</span><span>THE POSTAL SOCIETY</span><span class="ornament">✦ ✧ ✦</span></div>
+<body class="antialiased selection:bg-amber-800 selection:text-amber-50">
+  <!-- Top Vintage Header -->
+  <header class="w-full border-b border-amber-900/15 bg-[#f6ebd6]/85 backdrop-blur-sm sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        id="brandHomeBtn"
+        class="flex items-center gap-3 text-left rounded-xl px-2 py-1 hover:bg-amber-900/5 transition focus:outline-none focus:ring-2 focus:ring-amber-700"
+      >
+        <div class="w-10 h-10 rounded-full bg-amber-900 text-amber-50 flex items-center justify-center shadow-sm shrink-0">
+          <!-- Feather / Dove Emblem -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+            <line x1="16" y1="8" x2="2" y2="22" />
+            <line x1="17.5" y1="15" x2="9" y2="15" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-serif-vintage text-xl sm:text-2xl font-bold tracking-tight text-amber-950 block leading-none">
+            The Feathered Dispatch
+          </span>
+          <span class="text-xs text-amber-900/70 tracking-wide">
+            Local Pigeon Post &amp; Wax-Sealed Letters
+          </span>
+        </div>
+      </button>
 
-  <section id="screen-name" class="screen active">
-    <div class="content">
-      <div class="hero-mark">✧ ✉ ✧</div>
-      <div class="eyebrow">A little note can travel far</div>
-      <h1>The Feathered<br>Dispatch</h1>
-      <p class="subtitle">Enter your name to step into the post office and send a little magic on its way.</p>
-      <div class="name-panel">
-        <label class="field-label" for="userNameInput">Your name or nickname</label>
-        <input id="userNameInput" type="text" maxlength="40" autocomplete="nickname" placeholder="Write your name here...">
-        <div class="actions"><button class="btn" id="enterBtn">Enter the Post Office</button></div>
-        <p class="note">Letters are delivered to the recipient name and private dispatch code you provide.</p>
-      </div>
-      <div id="configNotice" class="notice hidden"></div>
+      <!-- Navigation Tabs (shown once inside the post office or quick switch) -->
+      <nav aria-label="Post Office Navigation" id="mainNav" class="flex items-center gap-2">
+        <button
+          type="button"
+          id="navEntryBtn"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-amber-950 hover:bg-amber-900/10 transition"
+        >
+          Gatehouse
+        </button>
+        <button
+          type="button"
+          id="navSenderBtn"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm hover:bg-amber-800 transition"
+        >
+          Sender Desk
+        </button>
+        <button
+          type="button"
+          id="navReceiverBtn"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-950 border border-amber-900/20 hover:bg-amber-200/80 transition"
+        >
+          Receiver
+        </button>
+      </nav>
     </div>
-  </section>
+  </header>
 
-  <section id="screen-menu" class="screen">
-    <div class="content">
-      <div class="brand-chip">The Feathered Dispatch</div>
-      <h2 style="margin-top:13px">Welcome, <span id="displayUserName" class="welcome-name"></span></h2>
-      <p class="subtitle">The post office is yours. Would you like to send a letter or collect one?</p>
-      <div class="tabs">
-        <button class="tab active" id="tab-sender">Sender</button>
-        <button class="tab" id="tab-receiver">Receiver</button>
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+    <!-- Status / Feedback Banner -->
+    <div id="statusBanner" class="hidden mb-6 rounded-2xl px-4 py-3 text-sm font-medium border transition-all" role="status"></div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: ENTRY SCREEN (NICKNAME + CUSTOM DISPATCH CODE)             -->
+    <!-- ===================================================================== -->
+    <section id="screenEntry" class="space-y-6">
+      <div class="parchment-card rounded-3xl p-6 sm:p-10">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <p class="text-xs uppercase tracking-[0.22em] text-amber-800 font-semibold mb-2">
+            Est. 1884 • Private Aviary Ledger
+          </p>
+          <h1 class="font-serif-vintage text-4xl sm:text-5xl font-bold text-amber-950 leading-tight mb-3">
+            Send a Letter by Wing &amp; Wax
+          </h1>
+          <p class="text-sm sm:text-base text-amber-900/80">
+            Choose your nickname and invent a secret dispatch code right below. Your recipient will use that exact same dispatch code to summon and open your letter.
+          </p>
+        </div>
+
+        <form id="entryForm" class="max-w-lg mx-auto space-y-5">
+          <!-- Nickname Field -->
+          <div>
+            <label for="entryNickname" class="block text-sm font-semibold text-amber-950 mb-1.5">
+              Your Nickname
+            </label>
+            <input
+              id="entryNickname"
+              type="text"
+              required
+              placeholder="e.g., Sandra"
+              class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-3 text-amber-950 placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+            />
+            <p class="text-xs text-amber-900/65 mt-1">
+              Appears as the sender when you write a dispatch, or as your receiver name when switching to Receiver.
+            </p>
+          </div>
+
+          <!-- Custom Dispatch Code Field right underneath Nickname -->
+          <div>
+            <label for="entryDispatchCode" class="block text-sm font-semibold text-amber-950 mb-1.5">
+              Custom Dispatch Code
+            </label>
+            <input
+              id="entryDispatchCode"
+              type="text"
+              required
+              placeholder="Create a dispatch code (e.g. 1234)"
+              class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-3 text-amber-950 font-mono tracking-wider placeholder:font-sans placeholder:tracking-normal placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+            />
+            <p class="text-xs text-amber-900/65 mt-1">
+              Example: <span class="font-mono font-semibold text-amber-900">1234</span>. Share this exact code with your recipient so they can find your letter.
+            </p>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row gap-3">
+            <button
+              type="submit"
+              class="flex-1 rounded-2xl bg-amber-900 hover:bg-amber-800 active:scale-[0.99] text-amber-50 font-semibold py-3.5 px-6 shadow-md transition flex items-center justify-center gap-2"
+            >
+              <span>Enter the Post Office</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="quickReceiverFromEntryBtn"
+              class="rounded-2xl bg-amber-100/90 hover:bg-amber-200/80 text-amber-950 border border-amber-900/20 font-semibold py-3.5 px-5 transition"
+            >
+              Go to Receiver
+            </button>
+          </div>
+        </form>
       </div>
-      <div id="view-sender">
-        <p class="subtitle">Choose your envelope, write from the heart, and let a carrier pigeon take it from here.</p>
-        <button class="envelope-launch" id="openComposer">
-          <img id="menuEnvelopeImg" src="envelope.png" alt="Decorative envelope">
-          <strong>Open Envelope &amp; Write</strong>
-          <span class="note">A new letter awaits...</span>
+
+      <!-- Helpful Local Storage Note & Quick Demo Seed -->
+      <div class="parchment-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="text-xs sm:text-sm text-amber-900/85">
+          <span class="font-semibold text-amber-950">Browser Ledger Active:</span> Letters are stored in this browser's <code class="px-1.5 py-0.5 rounded bg-amber-900/10 text-amber-950">localStorage</code> so you can test sending and receiving right here on this device.
+        </div>
+        <button
+          type="button"
+          id="seedDemoBtn"
+          class="shrink-0 text-xs font-semibold px-3.5 py-2 rounded-xl bg-amber-900/10 hover:bg-amber-900/20 text-amber-950 transition"
+        >
+          Load Sample Letter (John / 1234)
         </button>
       </div>
-      <div id="view-receiver" class="hidden">
-        <div class="panel access-card">
-          <h3>Retrieve Your Letter</h3>
-          <p class="note">Enter the recipient name exactly as the sender wrote it, then enter the private dispatch code they shared with you.</p>
-          <label class="field-label" for="receiverName">Recipient name</label>
-          <input id="receiverName" type="text" maxlength="40" placeholder="Your name or nickname">
-          <label class="field-label" for="accessCode" style="margin-top:14px">Private dispatch code</label>
-          <input id="accessCode" type="text" maxlength="20" autocomplete="off" placeholder="Enter your private code">
-          <div class="actions"><button class="btn" id="retrieveBtn">Find My Letter</button></div>
-          <div id="receiverFeedback" aria-live="polite"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: SENDER FLOW                                                 -->
+    <!-- ===================================================================== -->
+    <section id="screenSender" class="hidden space-y-6">
+      <!-- Active Identity & Code Bar -->
+      <div class="parchment-card rounded-2xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span class="text-amber-900/75">Sender:</span>
+          <strong id="senderActiveName" class="text-amber-950 font-semibold">Sandra</strong>
+          <span class="text-amber-900/30">•</span>
+          <span class="text-amber-900/75">Dispatch Code:</span>
+          <span id="senderActiveCode" class="font-mono font-bold px-2.5 py-0.5 rounded-lg bg-amber-900/10 text-amber-950">1234</span>
         </div>
-        <div id="receivedArea" class="hidden delivered-card">
-          <div id="incomingStatus" class="notice success">A letter has arrived for you.</div>
-          <div class="stage" style="height:210px">
-            <div class="stamp-on-env" id="rxStampDisplay"><img id="rxStampImg" src="" alt="Postage stamp"></div>
-            <div class="pocket"></div><div class="flap closed" id="rxFlap"></div>
-            <div class="seal-preview visible" id="rxSeal">🪼</div>
-          </div>
-          <div class="actions"><button class="btn" id="openReceivedBtn">Break the Seal &amp; Read</button></div>
-          <div id="receivedLetter" class="panel hidden">
-            <h3>Delivered Letter</h3>
-            <div class="meta-row">
-              <div class="meta-box"><small>To</small><strong id="rxTo"></strong></div>
-              <div class="meta-box"><small>From</small><strong id="rxFrom"></strong></div>
-              <div class="meta-box" style="grid-column:1/-1"><small>Subject</small><strong id="rxSubject"></strong></div>
+        <button
+          type="button"
+          id="editCodeFromSenderBtn"
+          class="text-xs font-semibold text-amber-900 underline underline-offset-4 hover:text-amber-700"
+        >
+          Change Nickname or Code
+        </button>
+      </div>
+
+      <!-- Letter Composer Card -->
+      <div id="composerContainer" class="parchment-card rounded-3xl p-6 sm:p-8">
+        <div class="mb-6">
+          <h2 class="font-serif-vintage text-3xl font-bold text-amber-950">Draft Your Dispatch</h2>
+          <p class="text-sm text-amber-900/80 mt-1">
+            Address your letter, customize the pigeon, wax color, seal symbol, and stamp, then release the bird.
+          </p>
+        </div>
+
+        <form id="senderForm" class="space-y-6">
+          <!-- Recipient & Dispatch Code Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="recipientNameInput" class="block text-sm font-semibold text-amber-950 mb-1.5">
+                Recipient Nickname (To)
+              </label>
+              <input
+                id="recipientNameInput"
+                type="text"
+                required
+                placeholder="e.g., John"
+                class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-2.5 text-amber-950 placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+              />
             </div>
-            <div class="read-letter" id="rxMessage" style="margin-top:12px"></div>
-            <p class="note" id="rxPigeonCredit"></p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <section id="screen-letter" class="screen">
-    <div class="content">
-      <div class="brand-chip">A message worth sending</div>
-      <h2 style="margin-top:13px">Compose Your Letter</h2>
-      <p class="subtitle">A few thoughtful words, carefully addressed.</p>
-      <div class="panel">
-        <div class="form-grid">
+            <div>
+              <label for="senderDispatchCodeInput" class="block text-sm font-semibold text-amber-950 mb-1.5">
+                Dispatch Code
+              </label>
+              <input
+                id="senderDispatchCodeInput"
+                type="text"
+                required
+                placeholder="e.g., 1234"
+                class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-2.5 text-amber-950 font-mono tracking-wider placeholder:font-sans placeholder:tracking-normal placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+              />
+            </div>
+          </div>
+
+          <!-- Subject -->
           <div>
-            <label class="letter-label" for="toInput">To</label>
-            <input class="handwriting" id="toInput" type="text" maxlength="60" placeholder="Recipient name...">
+            <label for="letterSubjectInput" class="block text-sm font-semibold text-amber-950 mb-1.5">
+              Subject Line
+            </label>
+            <input
+              id="letterSubjectInput"
+              type="text"
+              required
+              placeholder="e.g., Meet by the old clocktower at dusk"
+              class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-2.5 text-amber-950 placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+            />
           </div>
+
+          <!-- Letter Body -->
           <div>
-            <label class="letter-label" for="fromInput">From</label>
-            <input class="handwriting" id="fromInput" type="text" maxlength="60" placeholder="Your name..." readonly>
+            <label for="letterMessageInput" class="block text-sm font-semibold text-amber-950 mb-1.5">
+              Your Message
+            </label>
+            <textarea
+              id="letterMessageInput"
+              rows="5"
+              required
+              placeholder="Write your letter here..."
+              class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-3 text-amber-950 placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition resize-y"
+            ></textarea>
           </div>
-          <div class="wide">
-            <label class="letter-label" for="subjectInput">Subject</label>
-            <input class="handwriting" id="subjectInput" type="text" maxlength="100" placeholder="Letter subject...">
+
+          <!-- Customization Pickers Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+            <!-- 1. Pigeon Style -->
+            <div class="rounded-2xl bg-white/55 border border-amber-900/15 p-4">
+              <span class="block text-sm font-semibold text-amber-950 mb-3">1. Choose Pigeon Style</span>
+              <div id="pigeonPicker" class="grid grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- 2. Wax Seal Color -->
+            <div class="rounded-2xl bg-white/55 border border-amber-900/15 p-4">
+              <span class="block text-sm font-semibold text-amber-950 mb-3">2. Choose Wax Color</span>
+              <div id="waxColorPicker" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <!-- 3. Seal Symbol / Emblem -->
+            <div class="rounded-2xl bg-white/55 border border-amber-900/15 p-4">
+              <span class="block text-sm font-semibold text-amber-950 mb-3">3. Choose Seal Emblem</span>
+              <div id="sealSymbolPicker" class="grid grid-cols-4 gap-2"></div>
+            </div>
+
+            <!-- 4. Postage Stamp -->
+            <div class="rounded-2xl bg-white/55 border border-amber-900/15 p-4">
+              <span class="block text-sm font-semibold text-amber-950 mb-3">4. Choose Postage Stamp</span>
+              <div id="stampPicker" class="grid grid-cols-3 gap-2"></div>
+            </div>
           </div>
-          <div class="wide">
-            <label class="letter-label" for="messageInput">Your Message</label>
-            <textarea class="handwriting" id="messageInput" maxlength="5000" placeholder="Write your message here..."></textarea>
-            <div class="helper">Your letter can contain up to 5,000 characters.</div>
+
+          <!-- Live Envelope Preview Pill -->
+          <div class="rounded-2xl bg-amber-900/5 border border-amber-900/15 p-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div id="liveSealBadge" class="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold shadow-md select-none">
+                ✦
+              </div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-amber-900/65 font-semibold">Live Seal &amp; Bird Preview</div>
+                <div id="liveStyleSummary" class="text-sm font-medium text-amber-950">
+                  Snowy Carrier • Crimson Wax • Star Emblem • Clocktower Stamp
+                </div>
+              </div>
+            </div>
+            <button
+              type="submit"
+              id="sendPigeonBtn"
+              class="w-full sm:w-auto rounded-2xl bg-[#8f2d24] hover:bg-[#75221b] active:scale-[0.99] text-amber-50 font-semibold px-7 py-3.5 shadow-md transition flex items-center justify-center gap-2.5"
+            >
+              <span>Send Pigeon</span>
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 2L11 13" />
+                <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Flight Animation Stage -->
+      <div id="flightStage" class="hidden parchment-card rounded-3xl p-8 sm:p-12 text-center relative overflow-hidden">
+        <div class="max-w-md mx-auto">
+          <p class="text-xs uppercase tracking-[0.22em] text-amber-800 font-semibold mb-2">
+            Dispatch In Flight
+          </p>
+          <h3 class="font-serif-vintage text-3xl font-bold text-amber-950 mb-2">
+            Your Pigeon Takes Wing...
+          </h3>
+          <p id="flightCaption" class="text-sm text-amber-900/75 mb-8">
+            Carrying your sealed envelope skyward.
+          </p>
+
+          <!-- Sky Box where Pigeon moves up with Envelope -->
+          <div class="relative h-64 rounded-2xl bg-gradient-to-b from-[#d8e8f2] via-[#eef4f8] to-[#fbf3e2] border border-amber-900/15 overflow-hidden flex items-end justify-center pb-6">
+            <!-- Decorative Clouds -->
+            <div class="absolute top-6 left-6 w-20 h-6 bg-white/80 rounded-full blur-[1px] animate-cloud-drift"></div>
+            <div class="absolute top-14 right-8 w-24 h-7 bg-white/75 rounded-full blur-[1px] animate-cloud-drift"></div>
+
+            <!-- Rising Pigeon + Envelope Assembly -->
+            <div id="flyingPigeonAssembly" class="flex flex-col items-center">
+              <div class="animate-wing-flap" id="flightPigeonGraphic"></div>
+              <!-- Attached Wax-Sealed Envelope -->
+              <div class="mt-1 bg-[#fffdf8] border border-amber-900/30 rounded-lg px-3 py-1.5 shadow-md flex items-center gap-2">
+                <span class="text-xs font-serif-vintage italic text-amber-950">Dispatch</span>
+                <span id="flightWaxDot" class="w-3.5 h-3.5 rounded-full inline-block border border-black/15"></span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="actions">
-        <button class="btn ghost" id="cancelCompose">Back</button>
-        <button class="btn" id="continueSeal">Continue to Seal</button>
-      </div>
-    </div>
-  </section>
 
-  <section id="screen-wax" class="screen">
-    <div class="content">
-      <div class="brand-chip">Close with care</div>
-      <h2 style="margin-top:13px">Seal Your Envelope</h2>
-      <p class="subtitle">Watch your letter tuck safely inside, then choose a wax colour and seal emblem.</p>
-      <div class="stage" id="txStage">
-        <div class="slip" id="txSlip"></div><div class="pocket"></div>
-        <div class="flap" id="txFlap"></div><div class="seal-preview" id="txSeal">🪼</div>
-      </div>
-      <div id="waxControls" class="hidden">
-        <div class="picker-title">Choose Wax Colour</div>
-        <div class="swatches" id="waxColors"></div>
-        <div class="picker-title">Choose Seal Design</div>
-        <div class="emoji-grid" id="sealDesigns"></div>
-        <div class="actions">
-          <button class="btn ghost" id="backToLetter">Back</button>
-          <button class="btn" id="toStamps">Next: Choose Stamp</button>
+      <!-- Dispatch Confirmation Card -->
+      <div id="dispatchConfirmation" class="hidden parchment-card rounded-3xl p-6 sm:p-10 text-center">
+        <div class="max-w-lg mx-auto space-y-5">
+          <div class="w-14 h-14 rounded-full bg-emerald-900/10 text-emerald-900 flex items-center justify-center mx-auto">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </div>
+
+          <div>
+            <p class="text-xs uppercase tracking-[0.2em] text-amber-800 font-semibold mb-1">
+              Letter Logged in Aviary
+            </p>
+            <h3 class="font-serif-vintage text-3xl sm:text-4xl font-bold text-amber-950">
+              Pigeon Dispatched!
+            </h3>
+            <p id="confirmationSummary" class="text-sm text-amber-900/80 mt-2">
+              Saved for recipient with your custom dispatch code.
+            </p>
+          </div>
+
+          <!-- Highlighted Dispatch Code Box -->
+          <div class="rounded-2xl bg-white/85 border border-amber-900/20 p-4">
+            <div class="text-xs uppercase tracking-wider text-amber-900/65 font-semibold mb-1">
+              Custom Dispatch Code
+            </div>
+            <div class="flex items-center justify-center gap-3">
+              <span id="confirmedCodeDisplay" class="font-mono text-2xl sm:text-3xl font-bold tracking-widest text-amber-950">
+                1234
+              </span>
+              <button
+                type="button"
+                id="copyConfirmedCodeBtn"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-900/10 hover:bg-amber-900/20 text-amber-950 transition"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              type="button"
+              id="goToReceiverAfterSendBtn"
+              class="flex-1 rounded-2xl bg-amber-900 hover:bg-amber-800 text-amber-50 font-semibold py-3.5 px-5 shadow-md transition"
+            >
+              Go to Receiver
+            </button>
+            <button
+              type="button"
+              id="sendAnotherBtn"
+              class="flex-1 rounded-2xl bg-amber-100 hover:bg-amber-200/80 text-amber-950 border border-amber-900/20 font-semibold py-3.5 px-5 transition"
+            >
+              Send Another
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="screen-stamp" class="screen">
-    <div class="content">
-      <div class="brand-chip">A mark for the journey</div>
-      <h2 style="margin-top:13px">Choose a Postage Stamp</h2>
-      <p class="subtitle">Choose one of the three illustrated stamps. Add your <code>stamp1.png</code>, <code>stamp2.png</code> and <code>stamp3.png</code> files to the same GitHub folder as this page.</p>
-      <div class="stamp-grid" id="stampGrid">
-        <button class="stamp-card selected" data-stamp="stamp1.png" aria-label="Select stamp one"><img src="stamp1.png" alt="Stamp one"></button>
-        <button class="stamp-card" data-stamp="stamp2.png" aria-label="Select stamp two"><img src="stamp2.png" alt="Stamp two"></button>
-        <button class="stamp-card" data-stamp="stamp3.png" aria-label="Select stamp three"><img src="stamp3.png" alt="Stamp three"></button>
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: RECEIVER FLOW                                               -->
+    <!-- ===================================================================== -->
+    <section id="screenReceiver" class="hidden space-y-6">
+      <!-- Lookup Form Card -->
+      <div class="parchment-card rounded-3xl p-6 sm:p-8">
+        <div class="mb-6">
+          <p class="text-xs uppercase tracking-[0.2em] text-amber-800 font-semibold mb-1">
+            Recipient Retrieval Desk
+          </p>
+          <h2 class="font-serif-vintage text-3xl font-bold text-amber-950">
+            Find Your Sealed Dispatch
+          </h2>
+          <p class="text-sm text-amber-900/80 mt-1">
+            Enter your nickname and the exact dispatch code created by the sender to summon the letter.
+          </p>
+        </div>
+
+        <form id="receiverLookupForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div>
+            <label for="receiverNicknameInput" class="block text-sm font-semibold text-amber-950 mb-1.5">
+              Your Nickname
+            </label>
+            <input
+              id="receiverNicknameInput"
+              type="text"
+              required
+              placeholder="e.g., John"
+              class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-3 text-amber-950 placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+            />
+          </div>
+
+          <div>
+            <label for="receiverCodeInput" class="block text-sm font-semibold text-amber-950 mb-1.5">
+              Dispatch Code
+            </label>
+            <input
+              id="receiverCodeInput"
+              type="text"
+              required
+              placeholder="e.g., 1234"
+              class="w-full rounded-2xl border border-amber-900/25 bg-white/85 px-4 py-3 text-amber-950 font-mono tracking-wider placeholder:font-sans placeholder:tracking-normal placeholder:text-amber-900/40 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:bg-white transition"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full rounded-2xl bg-amber-900 hover:bg-amber-800 active:scale-[0.99] text-amber-50 font-semibold py-3 px-5 shadow-md transition"
+          >
+            Find My Letter
+          </button>
+        </form>
       </div>
-      <div class="actions">
-        <button class="btn ghost" id="backToWax">Back</button>
-        <button class="btn" id="toPigeons">Next: Choose Pigeon</button>
+
+      <!-- Sealed Letter Stage (Shown once a matching dispatch is found) -->
+      <div id="sealedLetterStage" class="hidden parchment-card rounded-3xl p-6 sm:p-10 text-center">
+        <div class="max-w-xl mx-auto space-y-6">
+          <div>
+            <span class="inline-block text-xs uppercase tracking-[0.2em] text-amber-800 font-semibold px-3 py-1 rounded-full bg-amber-900/10 mb-2">
+              Dispatch Located
+            </span>
+            <h3 class="font-serif-vintage text-3xl sm:text-4xl font-bold text-amber-950">
+              A Pigeon Arrived for <span id="sealedRecipientLabel">John</span>
+            </h3>
+            <p id="sealedMetaLabel" class="text-sm text-amber-900/80 mt-1">
+              Sent by Sandra • Code 1234
+            </p>
+          </div>
+
+          <!-- Pigeon + Envelope Visual with Sender's Chosen Styles -->
+          <div class="rounded-3xl bg-gradient-to-b from-[#e8f1f6] to-[#fbf3e4] border border-amber-900/20 p-6 sm:p-8 flex flex-col items-center justify-center relative">
+            <!-- Stamp badge in top-right -->
+            <div id="sealedStampBadge" class="absolute top-4 right-4 px-3 py-1.5 rounded-lg border-2 border-dashed border-amber-900/40 bg-white/80 text-xs font-serif-vintage font-bold text-amber-950 rotate-3 shadow-sm">
+              Stamp
+            </div>
+
+            <!-- Sender's Chosen Pigeon -->
+            <div id="sealedPigeonArt" class="mb-3"></div>
+
+            <!-- Sealed Envelope + Clickable Wax Seal -->
+            <div class="w-full max-w-sm rounded-2xl bg-[#fffdf8] border border-amber-900/25 p-5 shadow-md relative">
+              <div class="text-xs uppercase tracking-widest text-amber-900/55 mb-1">To</div>
+              <div id="sealedEnvelopeTo" class="font-serif-vintage text-2xl font-bold text-amber-950 mb-4">John</div>
+
+              <button
+                type="button"
+                id="breakSealBtn"
+                aria-label="Break wax seal to read letter"
+                class="wax-seal animate-seal-pulse mx-auto w-16 h-16 rounded-full flex flex-col items-center justify-center text-white shadow-lg border-2 border-white/40 cursor-pointer focus:outline-none focus:ring-4 focus:ring-amber-600/40"
+              >
+                <span id="sealedWaxSymbol" class="text-xl leading-none">✦</span>
+                <span class="text-[9px] uppercase tracking-wider font-bold mt-0.5 opacity-95">Open</span>
+              </button>
+
+              <p class="text-xs text-amber-900/70 mt-3 font-medium">
+                Press the wax seal to break it and read the letter
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <section id="screen-pigeon" class="screen">
-    <div class="content">
-      <div class="brand-chip">Choose your messenger</div>
-      <h2 style="margin-top:13px">Choose Your Carrier Pigeon</h2>
-      <p class="subtitle">Every messenger has its own character. Choose who will carry your letter.</p>
-      <div class="bird-grid">
-        <button class="bird-card selected" data-bird="pigeon1.png" data-name="Dovelle">
-          <img src="pigeon1.png" alt="Dovelle carrier pigeon"><strong>Dovelle</strong>
-          <div class="note">The gentle messenger</div>
-        </button>
-        <button class="bird-card" data-bird="pigeon2.png" data-name="Violetta">
-          <img src="pigeon2.png" alt="Violetta carrier pigeon"><strong>Violetta</strong>
-          <div class="note">The graceful wanderer</div>
-        </button>
-        <button class="bird-card" data-bird="pigeon3.png" data-name="Azurelle">
-          <img src="pigeon3.png" alt="Azurelle carrier pigeon"><strong>Azurelle</strong>
-          <div class="note">The royal courier</div>
-        </button>
+      <!-- Unsealed / Opened Letter View -->
+      <article id="openedLetterStage" class="hidden letter-paper rounded-3xl p-6 sm:p-10">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-amber-900/20 mb-6">
+          <div class="flex items-center gap-3">
+            <div id="openedSealBadge" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold shadow">
+              ✦
+            </div>
+            <div>
+              <div class="text-xs uppercase tracking-wider text-amber-900/65 font-semibold">
+                Seal Broken • Official Dispatch
+              </div>
+              <div id="openedFromTo" class="text-sm font-semibold text-amber-950">
+                From Sandra to John
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-amber-900/75">
+            <span id="openedCodePill" class="font-mono font-semibold px-2.5 py-1 rounded-lg bg-amber-900/10 text-amber-950">
+              Code: 1234
+            </span>
+            <span id="openedTimestamp"></span>
+          </div>
+        </div>
+
+        <h3 id="openedSubject" class="font-serif-vintage text-3xl sm:text-4xl font-bold text-amber-950 mb-5"></h3>
+
+        <div id="openedBody" class="font-serif-vintage text-xl sm:text-2xl leading-relaxed text-amber-950/95 whitespace-pre-line mb-8"></div>
+
+        <div class="pt-5 border-t border-amber-900/20 flex flex-wrap items-center justify-between gap-4">
+          <div id="openedStyleDetails" class="text-xs text-amber-900/70"></div>
+          <button
+            type="button"
+            id="searchAnotherLetterBtn"
+            class="rounded-2xl bg-amber-900 hover:bg-amber-800 text-amber-50 text-sm font-semibold px-5 py-2.5 transition"
+          >
+            Find Another Letter
+          </button>
+        </div>
+      </article>
+
+      <!-- Recent Local Dispatches Helper List -->
+      <div class="parchment-card rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h4 class="text-sm font-semibold text-amber-950">
+            Dispatches Stored in This Browser
+          </h4>
+          <button
+            type="button"
+            id="clearStorageBtn"
+            class="text-xs font-medium text-red-800 hover:text-red-950 underline underline-offset-2"
+          >
+            Clear Local Dispatches
+          </button>
+        </div>
+        <div id="savedDispatchesList" class="space-y-2 text-sm text-amber-900/80"></div>
       </div>
-      <div class="actions">
-        <button class="btn ghost" id="backToStamps">Back</button>
-        <button class="btn" id="dispatchBtn">Send Pigeon</button>
-      </div>
-      <div class="sky" id="senderSky">
-        <div class="flyer" id="outgoingPigeon"><img id="outgoingPigeonImg" src="pigeon1.png" alt="Flying carrier pigeon"><div class="mini-envelope"></div></div>
-      </div>
-      <div id="dispatchResult" class="hidden"></div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <div class="footer">✦ A LETTER, A JOURNEY, A LITTLE MAGIC ✦</div>
-</div>
+  <script>
+    // =========================================================================
+    // CONFIGURATION & CATALOG DATA
+    // =========================================================================
+    const STORAGE_KEY = "feathered_dispatch_letters_v1";
+    const SESSION_KEY = "feathered_dispatch_session_v1";
 
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script>
-const firebaseConfig = {
-  apiKey: "AIzaSyA4TnramxMC8xQSJAgkLHEYTM1dL4H0t-U",
-  authDomain: "the-feathered-dispatch.firebaseapp.com",
-  projectId: "the-feathered-dispatch",
-  storageBucket: "the-feathered-dispatch.firebasestorage.app",
-  messagingSenderId: "903457880792",
-  appId: "1:903457880792:web:ac54ca25acbe09055f75ad",
-  measurementId: "G-9GRCGFLBHJ"
-};
+    const PIGEON_STYLES = [
+      {
+        id: "snowy",
+        name: "Snowy Carrier",
+        bodyFill: "#f8f5ee",
+        wingFill: "#e4dccb",
+        accent: "#8f2d24"
+      },
+      {
+        id: "slate",
+        name: "Slate Rook",
+        bodyFill: "#6e7b8b",
+        wingFill: "#4f5b69",
+        accent: "#d4a84f"
+      },
+      {
+        id: "copper",
+        name: "Copper Wing",
+        bodyFill: "#c88a5b",
+        wingFill: "#9e6237",
+        accent: "#3b281d"
+      }
+    ];
 
-const WAX_COLOURS = [
-  {name:"Rose Marble",hex:"#dca997"},
-  {name:"Oxblood",hex:"#5c1210"},
-  {name:"Jade Green",hex:"#23B781"},
-  {name:"Bougainvillea Pink",hex:"#d9399c"},
-  {name:"Olive Green",hex:"#313607"},
-  {name:"Deep Plum",hex:"#3d1219"},
-  {name:"Matcha Green",hex:"#95ca41"}
-];
-const SEAL_SYMBOLS = ["🪼","🎀","🌸","🐚","☄️","🫐","🧀","🎸","🎧","💵","🩷","🧡","💚","💙","🔱"];
-const STAMPS = ["stamp1.png","stamp2.png","stamp3.png"];
-const BIRDS = [
-  {file:"pigeon1.png",name:"Dovelle"},
-  {file:"pigeon2.png",name:"Violetta"},
-  {file:"pigeon3.png",name:"Azurelle"}
-];
+    const WAX_COLORS = [
+      { id: "crimson", name: "Crimson Wax", hex: "#9b291e" },
+      { id: "emerald", name: "Forest Wax", hex: "#235c45" },
+      { id: "royal", name: "Midnight Wax", hex: "#263d6e" },
+      { id: "amber", name: "Amber Wax", hex: "#b8731b" }
+    ];
 
-const state = {
-  userName:"",to:"",from:"",subject:"",message:"",
-  waxColour:WAX_COLOURS[0].hex,seal:"🪼",stamp:STAMPS[0],
-  pigeon:BIRDS[0].file,pigeonName:BIRDS[0].name,
-  currentLetter:null,db:null,authReady:false
-};
-const $ = id => document.getElementById(id);
-const show = id => {
-  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
-  $(id).classList.add("active");
-  window.scrollTo({top:0,behavior:"smooth"});
-};
-const normaliseName = value => value.trim().normalize("NFKC").toLocaleLowerCase();
-const setFeedback = (id,message,type="notice") => {
-  const el=$(id);el.className=type;el.textContent=message;
-};
-function randomCode(length=10){
-  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);
-  return Array.from(bytes,b=>alphabet[b%alphabet.length]).join("");
-}
-async function makeDocumentId(recipient,code){
-  const source=normaliseName(recipient)+"|"+code.trim().toUpperCase();
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(source));
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-}
-function firebaseConfigured(){
-  return firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_") &&
-    firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("PASTE_");
-}
-async function initialiseFirebase(){
-  if(!firebaseConfigured()){
-    $("configNotice").classList.remove("hidden");
-    $("configNotice").textContent="Firebase is not connected yet. Add your Firebase web-app configuration in the code to send and receive letters.";
-    return false;
-  }
-  try{
-    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-    state.db=firebase.firestore();
-    state.authReady=true;
-    return true;
-  }catch(error){
-    console.error(error);
-    $("configNotice").classList.remove("hidden");
-    $("configNotice").textContent="Firebase setup needs attention: "+error.message;
-    return false;
-  }
-}
-function renderPickers(){
-  $("waxColors").innerHTML="";
-  WAX_COLOURS.forEach((c,i)=>{
-    const b=document.createElement("button");b.className="swatch"+(i===0?" selected":"");
-    b.style.background=c.hex;b.title=c.name;b.setAttribute("aria-label",c.name);
-    b.addEventListener("click",()=>{
-      document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("selected"));
-      b.classList.add("selected");state.waxColour=c.hex;updateSealPreview();
-    });
-    $("waxColors").appendChild(b);
-  });
-  $("sealDesigns").innerHTML="";
-  SEAL_SYMBOLS.forEach((symbol,i)=>{
-    const b=document.createElement("button");b.className="emoji-option"+(i===0?" selected":"");
-    b.textContent=symbol;b.type="button";b.setAttribute("aria-label","Seal design "+(i+1));
-    b.addEventListener("click",()=>{
-      document.querySelectorAll(".emoji-option").forEach(x=>x.classList.remove("selected"));
-      b.classList.add("selected");state.seal=symbol;updateSealPreview();
-    });
-    $("sealDesigns").appendChild(b);
-  });
-}
-function updateSealPreview(){
-  ["txSeal","rxSeal"].forEach(id=>{
-    if($(id)){$(id).style.background=state.waxColour;$(id).textContent=state.seal;}
-  });
-}
-function selectStamp(file){
-  state.stamp=file;
-  document.querySelectorAll(".stamp-card").forEach(card=>card.classList.toggle("selected",card.dataset.stamp===file));
-}
-function selectBird(file,name){
-  state.pigeon=file;state.pigeonName=name;
-  document.querySelectorAll(".bird-card").forEach(card=>card.classList.toggle("selected",card.dataset.bird===file));
-}
-function enterPostOffice(){
-  const name=$("userNameInput").value.trim();
-  if(!name){alert("Please enter your name or nickname first.");$("userNameInput").focus();return;}
-  state.userName=name;$("displayUserName").textContent=name;
-  show("screen-menu");
-}
-function switchMode(mode){
-  $("tab-sender").classList.toggle("active",mode==="sender");
-  $("tab-receiver").classList.toggle("active",mode==="receiver");
-  $("view-sender").classList.toggle("hidden",mode!=="sender");
-  $("view-receiver").classList.toggle("hidden",mode!=="receiver");
-  $("receiverFeedback").innerHTML="";$("receivedArea").classList.add("hidden");
-}
-function openComposer(){
-  $("fromInput").value=state.userName;
-  $("toInput").value="";$("subjectInput").value="";$("messageInput").value="";
-  show("screen-letter");
-}
-function continueToSeal(){
-  const to=$("toInput").value.trim(),subject=$("subjectInput").value.trim(),message=$("messageInput").value.trim();
-  if(!to||!subject||!message){alert("Please complete To, Subject and Your Message.");return;}
-  state.to=to;state.from=state.userName;state.subject=subject;state.message=message;
-  $("txSlip").textContent=message.slice(0,150)+(message.length>150?"…":"");
-  $("txSlip").classList.remove("tucked");$("txFlap").classList.remove("closed");$("txSeal").classList.remove("visible");
-  $("waxControls").classList.add("hidden");show("screen-wax");
-  setTimeout(()=>$("txSlip").classList.add("tucked"),250);
-  setTimeout(()=>$("txFlap").classList.add("closed"),850);
-  setTimeout(()=>{$("txSeal").classList.add("visible");$("waxControls").classList.remove("hidden");updateSealPreview();},1450);
-}
-function showStampScreen(){show("screen-stamp")}
-function showPigeonScreen(){show("screen-pigeon")}
-async function dispatch(){
-  const btn=$("dispatchBtn");
-  if(!state.authReady){
-    const ok=await initialiseFirebase();
-    if(!ok){alert("Connect Firebase first. Follow the setup instructions in README.md.");return;}
-  }
-  btn.disabled=true;$("dispatchResult").classList.add("hidden");
-  const sky=$("senderSky"),bird=$("outgoingPigeon");
-  $("outgoingPigeonImg").src=state.pigeon;sky.style.display="block";
-  bird.style.transition="none";bird.style.left="-130px";bird.style.top="48%";
-  requestAnimationFrame(()=>setTimeout(()=>{bird.style.transition="left 2.5s ease-in,top 2.5s ease-in";bird.style.left="110%";bird.style.top="12%";},100));
-  try{
-    const code=randomCode(10),docId=await makeDocumentId(state.to,code);
-    const payload={
-      recipient:state.to,recipientKey:normaliseName(state.to),
-      sender:state.from,subject:state.subject,message:state.message,
-      waxColour:state.waxColour,seal:state.seal,stamp:state.stamp,
-      pigeon:state.pigeon,pigeonName:state.pigeonName,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-      schemaVersion:1
+    const SEAL_SYMBOLS = [
+      { id: "star", name: "Star Emblem", glyph: "✦" },
+      { id: "crown", name: "Crown Crest", glyph: "♛" },
+      { id: "rose", name: "Rose Signet", glyph: "✿" },
+      { id: "feather", name: "Quill Mark", glyph: "❧" }
+    ];
+
+    const STAMPS = [
+      { id: "clocktower", name: "Clocktower Stamp", label: "CLOCKTOWER • 2d" },
+      { id: "aviary", name: "Aviary Crest Stamp", label: "AVIARY • 4d" },
+      { id: "compass", name: "Compass Stamp", label: "COMPASS • 6d" }
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      screen: "entry", // 'entry' | 'sender' | 'receiver'
+      nickname: "",
+      dispatchCode: "",
+      pigeonId: "snowy",
+      waxId: "crimson",
+      symbolId: "star",
+      stampId: "clocktower",
+      matchedDispatch: null,
+      flightTimer: null
     };
-    await state.db.collection("letters").doc(docId).set(payload);
-    setTimeout(()=>{
-      sky.style.display="none";btn.disabled=false;
-      $("dispatchResult").classList.remove("hidden");
-      $("dispatchResult").innerHTML="";
-      const box=document.createElement("div");box.className="notice success";
-      const title=document.createElement("strong");title.textContent="Your pigeon is on its way!";
-      const para=document.createElement("p");para.textContent="Share this private dispatch code with "+state.to+". They must enter the exact recipient name and this code on the same website.";
-      const codeBox=document.createElement("div");codeBox.className="copy-code";codeBox.textContent=code;
-      const copy=document.createElement("button");copy.className="btn secondary";copy.textContent="Copy Dispatch Code";
-      copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Copied!";}catch(e){copy.textContent="Select and copy the code";}});
-      const warning=document.createElement("p");warning.className="note";warning.textContent="Keep this code private. Anyone who has both the exact recipient name and this code can open this letter.";
-      box.append(title,para,codeBox,copy,warning);$("dispatchResult").appendChild(box);
-      show("screen-pigeon");
-    },2600);
-  }catch(error){
-    console.error(error);sky.style.display="none";btn.disabled=false;
-    $("dispatchResult").classList.remove("hidden");
-    setFeedback("dispatchResult","The letter could not be sent. Check your Firebase configuration and Firestore rules. "+error.message,"notice error");
-  }
-}
-async function retrieveLetter(){
-  const btn=$("retrieveBtn"),name=$("receiverName").value.trim(),code=$("accessCode").value.trim().toUpperCase();
-  if(!name||!code){setFeedback("receiverFeedback","Enter both your recipient name and private dispatch code.","notice error");return;}
-  if(!state.authReady){
-    const ok=await initialiseFirebase();
-    if(!ok){setFeedback("receiverFeedback","Firebase is not connected. Follow README.md to finish setup.","notice error");return;}
-  }
-  btn.disabled=true;setFeedback("receiverFeedback","Searching the post office archives...","notice");
-  try{
-    const docId=await makeDocumentId(name,code);
-    const snap=await state.db.collection("letters").doc(docId).get();
-    if(!snap.exists){setFeedback("receiverFeedback","No letter matched that exact name and code. Check both details and try again.","notice error");btn.disabled=false;return;}
-    const data=snap.data();
-    if(normaliseName(name)!==data.recipientKey){setFeedback("receiverFeedback","The recipient name does not match this letter.","notice error");btn.disabled=false;return;}
-    state.currentLetter=data;
-    state.waxColour=data.waxColour||WAX_COLOURS[0].hex;state.seal=data.seal||"🪼";
-    $("rxStampImg").src=data.stamp||"stamp1.png";$("rxStampDisplay").style.display="block";
-    $("rxFlap").classList.add("closed");$("rxSeal").classList.remove("visible");
-    updateSealPreview();
-    $("receivedLetter").classList.add("hidden");
-    $("receivedArea").classList.remove("hidden");
-    $("incomingStatus").textContent="A letter from "+data.sender+" has arrived for "+data.recipient+".";
-    setFeedback("receiverFeedback","Letter found. Break the seal to read it.","notice success");
-    $("openReceivedBtn").disabled=false;
-  }catch(error){
-    console.error(error);setFeedback("receiverFeedback","Unable to retrieve the letter. "+error.message,"notice error");
-  }finally{btn.disabled=false;}
-}
-function openReceived(){
-  if(!state.currentLetter)return;
-  $("openReceivedBtn").disabled=true;$("rxSeal").classList.add("visible");
-  setTimeout(()=>$("rxSeal").style.transform="translate(-50%,-50%) scale(1.25) rotate(18deg)",350);
-  setTimeout(()=>{
-    $("rxFlap").classList.remove("closed");
-    const d=state.currentLetter;
-    $("rxTo").textContent=d.recipient;$("rxFrom").textContent=d.sender;
-    $("rxSubject").textContent=d.subject;$("rxMessage").textContent=d.message;
-    $("rxPigeonCredit").textContent="Delivered by "+(d.pigeonName||"your carrier pigeon")+".";
-    $("receivedLetter").classList.remove("hidden");
-    $("rxSeal").style.transform="translate(-50%,-50%) scale(0) rotate(30deg)";
-  },850);
-}
-function bindEvents(){
-  $("enterBtn").addEventListener("click",enterPostOffice);
-  $("userNameInput").addEventListener("keydown",e=>{if(e.key==="Enter")enterPostOffice()});
-  $("tab-sender").addEventListener("click",()=>switchMode("sender"));
-  $("tab-receiver").addEventListener("click",()=>switchMode("receiver"));
-  $("openComposer").addEventListener("click",openComposer);
-  $("cancelCompose").addEventListener("click",()=>show("screen-menu"));
-  $("continueSeal").addEventListener("click",continueToSeal);
-  $("backToLetter").addEventListener("click",()=>show("screen-letter"));
-  $("toStamps").addEventListener("click",showStampScreen);
-  $("backToWax").addEventListener("click",()=>show("screen-wax"));
-  $("toPigeons").addEventListener("click",showPigeonScreen);
-  $("backToStamps").addEventListener("click",showStampScreen);
-  $("dispatchBtn").addEventListener("click",dispatch);
-  $("retrieveBtn").addEventListener("click",retrieveLetter);
-  $("openReceivedBtn").addEventListener("click",openReceived);
-  document.querySelectorAll(".stamp-card").forEach(card=>card.addEventListener("click",()=>selectStamp(card.dataset.stamp)));
-  document.querySelectorAll(".bird-card").forEach(card=>card.addEventListener("click",()=>selectBird(card.dataset.bird,card.dataset.name)));
-}
-document.addEventListener("DOMContentLoaded",async()=>{
-  renderPickers();bindEvents();updateSealPreview();
-  await initialiseFirebase();
-});
-</script>
+
+    // =========================================================================
+    // DOM HELPERS
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function showBanner(message, type = "info") {
+      const banner = $("statusBanner");
+      banner.classList.remove(
+        "hidden",
+        "bg-amber-100",
+        "text-amber-950",
+        "border-amber-900/20",
+        "bg-emerald-100",
+        "text-emerald-950",
+        "border-emerald-900/25",
+        "bg-rose-100",
+        "text-rose-950",
+        "border-rose-900/25"
+      );
+
+      if (type === "success") {
+        banner.classList.add("bg-emerald-100", "text-emerald-950", "border-emerald-900/25");
+      } else if (type === "error") {
+        banner.classList.add("bg-rose-100", "text-rose-950", "border-rose-900/25");
+      } else {
+        banner.classList.add("bg-amber-100", "text-amber-950", "border-amber-900/20");
+      }
+
+      banner.textContent = message;
+    }
+
+    function hideBanner() {
+      $("statusBanner").classList.add("hidden");
+      $("statusBanner").textContent = "";
+    }
+
+    function normalizeKeyPart(value) {
+      return String(value || "").trim().toLowerCase();
+    }
+
+    function buildCompositeKey(recipientNickname, dispatchCode) {
+      return `${normalizeKeyPart(recipientNickname)}::${String(dispatchCode || "").trim()}`;
+    }
+
+    function getSelectedPigeon() {
+      return PIGEON_STYLES.find((p) => p.id === state.pigeonId) || PIGEON_STYLES[0];
+    }
+
+    function getSelectedWax() {
+      return WAX_COLORS.find((w) => w.id === state.waxId) || WAX_COLORS[0];
+    }
+
+    function getSelectedSymbol() {
+      return SEAL_SYMBOLS.find((s) => s.id === state.symbolId) || SEAL_SYMBOLS[0];
+    }
+
+    function getSelectedStamp() {
+      return STAMPS.find((st) => st.id === state.stampId) || STAMPS[0];
+    }
+
+    // =========================================================================
+    // SVG PIGEON GENERATOR
+    // =========================================================================
+    function renderPigeonSvg(pigeon, sizeClass = "w-24 h-20") {
+      return `
+        <svg class="${sizeClass} mx-auto drop-shadow" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="${pigeon.name}">
+          <!-- Tail feathers -->
+          <path d="M22 54 L6 46 L10 58 L24 61 Z" fill="${pigeon.wingFill}" stroke="#2c1e14" stroke-width="2" stroke-linejoin="round" />
+          <!-- Body -->
+          <ellipse cx="56" cy="52" rx="32" ry="18" transform="rotate(-12 56 52)" fill="${pigeon.bodyFill}" stroke="#2c1e14" stroke-width="2.2" />
+          <!-- Neck & Head -->
+          <path d="M78 43 C82 32, 85 22, 93 22 C100 22, 103 28, 99 35 C96 40, 88 45, 82 48 Z" fill="${pigeon.bodyFill}" stroke="#2c1e14" stroke-width="2.2" stroke-linejoin="round" />
+          <!-- Beak -->
+          <path d="M101 26 L112 29 L101 32 Z" fill="${pigeon.accent}" stroke="#2c1e14" stroke-width="1.6" stroke-linejoin="round" />
+          <!-- Eye -->
+          <circle cx="95" cy="27" r="2.2" fill="#2c1e14" />
+          <circle cx="95.7" cy="26.3" r="0.7" fill="#ffffff" />
+          <!-- Raised Wing -->
+          <path d="M40 46 C44 24, 68 18, 76 34 C79 41, 64 54, 42 52 Z" fill="${pigeon.wingFill}" stroke="#2c1e14" stroke-width="2.2" stroke-linejoin="round" />
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // LOCAL STORAGE HELPERS (KEYED BY RECIPIENT + CODE, PLUS CODE INDEX)
+    // =========================================================================
+    function readStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { byRecipientAndCode: {}, byCode: {}, list: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          byRecipientAndCode: parsed.byRecipientAndCode || {},
+          byCode: parsed.byCode || {},
+          list: Array.isArray(parsed.list) ? parsed.list : []
+        };
+      } catch (err) {
+        console.error("Failed to read localStorage:", err);
+        return { byRecipientAndCode: {}, byCode: {}, list: [] };
+      }
+    }
+
+    function writeStore(store) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch (err) {
+        console.error("Failed to write localStorage:", err);
+        showBanner("Could not save to browser storage. Your storage quota may be full.", "error");
+      }
+    }
+
+    function saveDispatchRecord(record) {
+      const store = readStore();
+      const compositeKey = buildCompositeKey(record.recipientNickname, record.dispatchCode);
+      const codeKey = String(record.dispatchCode).trim();
+
+      store.byRecipientAndCode[compositeKey] = record;
+      store.byCode[codeKey] = record;
+
+      // Replace existing list item with same compositeKey if present, else prepend
+      store.list = [
+        record,
+        ...store.list.filter((item) => buildCompositeKey(item.recipientNickname, item.dispatchCode) !== compositeKey)
+      ].slice(0, 25);
+
+      writeStore(store);
+      renderSavedDispatchesList();
+    }
+
+    function findDispatchRecord(recipientNickname, dispatchCode) {
+      const store = readStore();
+      const cleanRecipient = String(recipientNickname || "").trim();
+      const cleanCode = String(dispatchCode || "").trim();
+
+      if (!cleanCode) return null;
+
+      if (cleanRecipient) {
+        const exactKey = buildCompositeKey(cleanRecipient, cleanCode);
+        if (store.byRecipientAndCode[exactKey]) {
+          return store.byRecipientAndCode[exactKey];
+        }
+      }
+
+      // Fallback match by exact dispatch code if recipient was left blank or slightly varied
+      if (!cleanRecipient && store.byCode[cleanCode]) {
+        return store.byCode[cleanCode];
+      }
+
+      return null;
+    }
+
+    function saveSession() {
+      try {
+        localStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({
+            nickname: state.nickname,
+            dispatchCode: state.dispatchCode,
+            pigeonId: state.pigeonId,
+            waxId: state.waxId,
+            symbolId: state.symbolId,
+            stampId: state.stampId
+          })
+        );
+      } catch (err) {
+        console.error("Session save error:", err);
+      }
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.nickname) state.nickname = parsed.nickname;
+        if (parsed.dispatchCode) state.dispatchCode = parsed.dispatchCode;
+        if (parsed.pigeonId) state.pigeonId = parsed.pigeonId;
+        if (parsed.waxId) state.waxId = parsed.waxId;
+        if (parsed.symbolId) state.symbolId = parsed.symbolId;
+        if (parsed.stampId) state.stampId = parsed.stampId;
+      } catch (err) {
+        console.error("Session load error:", err);
+      }
+    }
+
+    // =========================================================================
+    // SCREEN NAVIGATION
+    // =========================================================================
+    function setScreen(targetScreen) {
+      state.screen = targetScreen;
+      hideBanner();
+
+      $("screenEntry").classList.toggle("hidden", targetScreen !== "entry");
+      $("screenSender").classList.toggle("hidden", targetScreen !== "sender");
+      $("screenReceiver").classList.toggle("hidden", targetScreen !== "receiver");
+
+      // Highlight active nav tab
+      const senderTab = $("navSenderBtn");
+      const receiverTab = $("navReceiverBtn");
+      const entryTab = $("navEntryBtn");
+
+      if (targetScreen === "sender") {
+        senderTab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition";
+        receiverTab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-950 border border-amber-900/20 hover:bg-amber-200/80 transition";
+        entryTab.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-amber-950 hover:bg-amber-900/10 transition";
+        syncSenderInputsFromState();
+      } else if (targetScreen === "receiver") {
+        receiverTab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition";
+        senderTab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-950 border border-amber-900/20 hover:bg-amber-200/80 transition";
+        entryTab.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-amber-950 hover:bg-amber-900/10 transition";
+        if (state.nickname && !$("receiverNicknameInput").value.trim()) {
+          $("receiverNicknameInput").value = state.nickname;
+        }
+        renderSavedDispatchesList();
+      } else {
+        entryTab.className = "px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900/15 text-amber-950 transition";
+        senderTab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-950 border border-amber-900/20 hover:bg-amber-200/80 transition";
+        receiverTab.className = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-950 border border-amber-900/20 hover:bg-amber-200/80 transition";
+        $("entryNickname").value = state.nickname;
+        $("entryDispatchCode").value = state.dispatchCode;
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncSenderInputsFromState() {
+      $("senderActiveName").textContent = state.nickname || "Traveler";
+      $("senderActiveCode").textContent = state.dispatchCode || "1234";
+      $("senderDispatchCodeInput").value = state.dispatchCode || "";
+      updateLiveStylePreview();
+    }
+
+    // =========================================================================
+    // CUSTOMIZATION PICKERS
+    // =========================================================================
+    function renderPickers() {
+      // Pigeon Picker
+      $("pigeonPicker").innerHTML = PIGEON_STYLES.map((p) => {
+        const active = p.id === state.pigeonId;
+        return `
+          <button
+            type="button"
+            data-pigeon-id="${p.id}"
+            class="pigeon-option p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
+              active
+                ? "border-amber-900 bg-amber-900/10 ring-2 ring-amber-800/40"
+                : "border-amber-900/15 bg-white/70 hover:bg-white"
+            }"
+          >
+            ${renderPigeonSvg(p, "w-12 h-9")}
+            <span class="text-xs font-semibold text-amber-950 leading-tight">${p.name}</span>
+          </button>
+        `;
+      }).join("");
+
+      // Wax Color Picker
+      $("waxColorPicker").innerHTML = WAX_COLORS.map((w) => {
+        const active = w.id === state.waxId;
+        return `
+          <button
+            type="button"
+            data-wax-id="${w.id}"
+            title="${w.name}"
+            class="wax-option flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition ${
+              active
+                ? "border-amber-950 bg-amber-900/10 ring-2 ring-amber-800/40 text-amber-950"
+                : "border-amber-900/15 bg-white/70 hover:bg-white text-amber-900"
+            }"
+          >
+            <span class="w-4 h-4 rounded-full shrink-0 border border-black/20" style="background-color: ${w.hex}"></span>
+            <span>${w.name.replace(" Wax", "")}</span>
+          </button>
+        `;
+      }).join("");
+
+      // Seal Symbol Picker
+      $("sealSymbolPicker").innerHTML = SEAL_SYMBOLS.map((s) => {
+        const active = s.id === state.symbolId;
+        return `
+          <button
+            type="button"
+            data-symbol-id="${s.id}"
+            class="symbol-option p-2 rounded-xl border text-center transition flex flex-col items-center gap-0.5 ${
+              active
+                ? "border-amber-950 bg-amber-900/10 ring-2 ring-amber-800/40 text-amber-950"
+                : "border-amber-900/15 bg-white/70 hover:bg-white text-amber-900"
+            }"
+          >
+            <span class="text-lg leading-none">${s.glyph}</span>
+            <span class="text-[11px] font-semibold">${s.name.split(" ")[0]}</span>
+          </button>
+        `;
+      }).join("");
+
+      // Stamp Picker
+      $("stampPicker").innerHTML = STAMPS.map((st) => {
+        const active = st.id === state.stampId;
+        return `
+          <button
+            type="button"
+            data-stamp-id="${st.id}"
+            class="stamp-option p-2 rounded-xl border text-center transition ${
+              active
+                ? "border-amber-950 bg-amber-900/10 ring-2 ring-amber-800/40 text-amber-950"
+                : "border-amber-900/15 bg-white/70 hover:bg-white text-amber-900"
+            }"
+          >
+            <span class="block text-xs font-semibold leading-tight">${st.name.replace(" Stamp", "")}</span>
+          </button>
+        `;
+      }).join("");
+
+      // Attach click listeners
+      document.querySelectorAll(".pigeon-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.pigeonId = btn.dataset.pigeonId;
+          saveSession();
+          renderPickers();
+          updateLiveStylePreview();
+        });
+      });
+
+      document.querySelectorAll(".wax-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.waxId = btn.dataset.waxId;
+          saveSession();
+          renderPickers();
+          updateLiveStylePreview();
+        });
+      });
+
+      document.querySelectorAll(".symbol-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.symbolId = btn.dataset.symbolId;
+          saveSession();
+          renderPickers();
+          updateLiveStylePreview();
+        });
+      });
+
+      document.querySelectorAll(".stamp-option").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.stampId = btn.dataset.stampId;
+          saveSession();
+          renderPickers();
+          updateLiveStylePreview();
+        });
+      });
+    }
+
+    function updateLiveStylePreview() {
+      const pigeon = getSelectedPigeon();
+      const wax = getSelectedWax();
+      const symbol = getSelectedSymbol();
+      const stamp = getSelectedStamp();
+
+      const badge = $("liveSealBadge");
+      badge.style.backgroundColor = wax.hex;
+      badge.textContent = symbol.glyph;
+
+      $("liveStyleSummary").textContent = `${pigeon.name} • ${wax.name} • ${symbol.name} • ${stamp.name}`;
+    }
+
+    // =========================================================================
+    // SENDER FLOW HANDLERS
+    // =========================================================================
+    function handleEntrySubmit(e) {
+      e.preventDefault();
+      const nick = $("entryNickname").value.trim();
+      const code = $("entryDispatchCode").value.trim();
+
+      if (!nick || !code) {
+        showBanner("Please enter both your nickname and a custom dispatch code.", "error");
+        return;
+      }
+
+      state.nickname = nick;
+      state.dispatchCode = code;
+      saveSession();
+      setScreen("sender");
+      showBanner(`Welcome, ${state.nickname}! Your dispatch code is "${state.dispatchCode}".`, "success");
+    }
+
+    function handleSenderDispatchSubmit(e) {
+      e.preventDefault();
+
+      const senderNickname = (state.nickname || $("entryNickname").value || "Anonymous").trim();
+      const recipientNickname = $("recipientNameInput").value.trim();
+      const dispatchCode = $("senderDispatchCodeInput").value.trim();
+      const subject = $("letterSubjectInput").value.trim();
+      const message = $("letterMessageInput").value.trim();
+
+      if (!recipientNickname || !dispatchCode || !subject || !message) {
+        showBanner("Please fill in recipient name, dispatch code, subject, and message.", "error");
+        return;
+      }
+
+      state.nickname = senderNickname;
+      state.dispatchCode = dispatchCode;
+      saveSession();
+
+      const pigeon = getSelectedPigeon();
+      const wax = getSelectedWax();
+      const symbol = getSelectedSymbol();
+      const stamp = getSelectedStamp();
+
+      const dispatchRecord = {
+        id: `disp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        senderNickname,
+        recipientNickname,
+        dispatchCode,
+        subject,
+        message,
+        style: {
+          pigeonId: pigeon.id,
+          pigeonName: pigeon.name,
+          waxId: wax.id,
+          waxName: wax.name,
+          waxHex: wax.hex,
+          symbolId: symbol.id,
+          symbolName: symbol.name,
+          symbolGlyph: symbol.glyph,
+          stampId: stamp.id,
+          stampName: stamp.name,
+          stampLabel: stamp.label
+        },
+        sentAt: new Date().toISOString()
+      };
+
+      // Save immediately to localStorage
+      saveDispatchRecord(dispatchRecord);
+
+      // Show Flight Animation Stage
+      $("composerContainer").classList.add("hidden");
+      $("dispatchConfirmation").classList.add("hidden");
+      $("flightStage").classList.remove("hidden");
+
+      $("flightCaption").textContent = `${pigeon.name} is carrying your sealed letter to ${recipientNickname} under code "${dispatchCode}".`;
+      $("flightPigeonGraphic").innerHTML = renderPigeonSvg(pigeon, "w-28 h-24");
+      $("flightWaxDot").style.backgroundColor = wax.hex;
+
+      // Restart upward flight animation cleanly
+      const assembly = $("flyingPigeonAssembly");
+      assembly.classList.remove("animate-pigeon-ascend");
+      void assembly.offsetWidth; // trigger reflow
+      assembly.classList.add("animate-pigeon-ascend");
+
+      if (state.flightTimer) clearTimeout(state.flightTimer);
+      state.flightTimer = setTimeout(() => {
+        $("flightStage").classList.add("hidden");
+        $("dispatchConfirmation").classList.remove("hidden");
+        $("confirmedCodeDisplay").textContent = dispatchCode;
+        $("confirmationSummary").textContent = `Letter from ${senderNickname} to ${recipientNickname} is ready to be retrieved with dispatch code "${dispatchCode}".`;
+        $("receiverNicknameInput").value = recipientNickname;
+        $("receiverCodeInput").value = dispatchCode;
+      }, 2500);
+    }
+
+    function resetSenderComposer() {
+      if (state.flightTimer) clearTimeout(state.flightTimer);
+      $("flightStage").classList.add("hidden");
+      $("dispatchConfirmation").classList.add("hidden");
+      $("composerContainer").classList.remove("hidden");
+      $("letterSubjectInput").value = "";
+      $("letterMessageInput").value = "";
+      syncSenderInputsFromState();
+    }
+
+    // =========================================================================
+    // RECEIVER FLOW HANDLERS
+    // =========================================================================
+    function handleReceiverLookupSubmit(e) {
+      e.preventDefault();
+      hideBanner();
+
+      const recipientName = $("receiverNicknameInput").value.trim();
+      const code = $("receiverCodeInput").value.trim();
+
+      if (!code) {
+        showBanner("Please enter a dispatch code to search.", "error");
+        return;
+      }
+
+      const match = findDispatchRecord(recipientName, code);
+
+      if (!match) {
+        $("sealedLetterStage").classList.add("hidden");
+        $("openedLetterStage").classList.add("hidden");
+        state.matchedDispatch = null;
+        showBanner(
+          `No letter matched "${recipientName || "any recipient"}" with dispatch code "${code}" in this browser. Check the spelling or code, or load the sample letter.`,
+          "error"
+        );
+        return;
+      }
+
+      state.matchedDispatch = match;
+      renderSealedLetterPreview(match);
+    }
+
+    function renderSealedLetterPreview(record) {
+      $("openedLetterStage").classList.add("hidden");
+      $("sealedLetterStage").classList.remove("hidden");
+
+      const pigeon = PIGEON_STYLES.find((p) => p.id === record.style?.pigeonId) || PIGEON_STYLES[0];
+      const waxHex = record.style?.waxHex || "#9b291e";
+      const symbolGlyph = record.style?.symbolGlyph || "✦";
+      const stampLabel = record.style?.stampLabel || "DISPATCH • POST";
+
+      $("sealedRecipientLabel").textContent = record.recipientNickname;
+      $("sealedMetaLabel").textContent = `From ${record.senderNickname} • Dispatch Code: ${record.dispatchCode}`;
+      $("sealedEnvelopeTo").textContent = record.recipientNickname;
+      $("sealedPigeonArt").innerHTML = renderPigeonSvg(pigeon, "w-28 h-24");
+
+      const stampEl = $("sealedStampBadge");
+      stampEl.textContent = stampLabel;
+      stampEl.style.borderColor = waxHex;
+
+      const sealBtn = $("breakSealBtn");
+      sealBtn.style.backgroundColor = waxHex;
+      $("sealedWaxSymbol").textContent = symbolGlyph;
+    }
+
+    function handleBreakSeal() {
+      const record = state.matchedDispatch;
+      if (!record) return;
+
+      $("sealedLetterStage").classList.add("hidden");
+      $("openedLetterStage").classList.remove("hidden");
+
+      const waxHex = record.style?.waxHex || "#9b291e";
+      const symbolGlyph = record.style?.symbolGlyph || "✦";
+      const badge = $("openedSealBadge");
+      badge.style.backgroundColor = waxHex;
+      badge.textContent = symbolGlyph;
+
+      $("openedFromTo").textContent = `From ${record.senderNickname} to ${record.recipientNickname}`;
+      $("openedCodePill").textContent = `Code: ${record.dispatchCode}`;
+
+      const formattedDate = record.sentAt
+        ? new Date(record.sentAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })
+        : "";
+      $("openedTimestamp").textContent = formattedDate;
+
+      $("openedSubject").textContent = record.subject;
+      $("openedBody").textContent = record.message;
+
+      $("openedStyleDetails").textContent = `Styled with ${record.style?.pigeonName || "Carrier Pigeon"}, ${record.style?.waxName || "Wax Seal"}, and ${record.style?.stampName || "Postage Stamp"}.`;
+
+      showBanner("You broke the wax seal and opened the letter.", "success");
+    }
+
+    function renderSavedDispatchesList() {
+      const store = readStore();
+      const container = $("savedDispatchesList");
+
+      if (!store.list.length) {
+        container.innerHTML = `<p class="text-xs text-amber-900/65 italic">No dispatches saved in this browser yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = store.list
+        .map(
+          (item) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/70 border border-amber-900/15 px-3.5 py-2.5">
+            <div class="text-xs sm:text-sm">
+              <span class="font-semibold text-amber-950">To ${escapeHtml(item.recipientNickname)}</span>
+              <span class="text-amber-900/65">from ${escapeHtml(item.senderNickname)}</span>
+              <span class="mx-1.5 text-amber-900/35">•</span>
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-900/10 text-amber-950">${escapeHtml(item.dispatchCode)}</span>
+            </div>
+            <button
+              type="button"
+              data-fill-recipient="${escapeAttr(item.recipientNickname)}"
+              data-fill-code="${escapeAttr(item.dispatchCode)}"
+              class="quick-load-dispatch text-xs font-semibold px-3 py-1 rounded-lg bg-amber-900 text-amber-50 hover:bg-amber-800 transition"
+            >
+              Load
+            </button>
+          </div>
+        `
+        )
+        .join("");
+
+      document.querySelectorAll(".quick-load-dispatch").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("receiverNicknameInput").value = btn.dataset.fillRecipient;
+          $("receiverCodeInput").value = btn.dataset.fillCode;
+          const match = findDispatchRecord(btn.dataset.fillRecipient, btn.dataset.fillCode);
+          if (match) {
+            state.matchedDispatch = match;
+            renderSealedLetterPreview(match);
+            showBanner(`Loaded dispatch code "${match.dispatchCode}" for ${match.recipientNickname}.`, "info");
+          }
+        });
+      });
+    }
+
+    function seedSampleDispatch() {
+      const sample = {
+        id: "disp_sample_sandra_john_1234",
+        senderNickname: "Sandra",
+        recipientNickname: "John",
+        dispatchCode: "1234",
+        subject: "Evening Tea by the Garden Gate",
+        message:
+          "Dearest John,\n\nI sent this bird ahead with dispatch code 1234 so you would know I reached the garden safely. Bring your notebook and meet me before sundown.\n\nWarmly,\nSandra",
+        style: {
+          pigeonId: "snowy",
+          pigeonName: "Snowy Carrier",
+          waxId: "crimson",
+          waxName: "Crimson Wax",
+          waxHex: "#9b291e",
+          symbolId: "star",
+          symbolName: "Star Emblem",
+          symbolGlyph: "✦",
+          stampId: "clocktower",
+          stampName: "Clocktower Stamp",
+          stampLabel: "CLOCKTOWER • 2d"
+        },
+        sentAt: new Date().toISOString()
+      };
+
+      saveDispatchRecord(sample);
+      showBanner('Sample letter loaded: Recipient "John" with Dispatch Code "1234" from "Sandra".', "success");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    // =========================================================================
+    // INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    function initApp() {
+      loadSession();
+      renderPickers();
+      updateLiveStylePreview();
+      renderSavedDispatchesList();
+
+      $("entryNickname").value = state.nickname;
+      $("entryDispatchCode").value = state.dispatchCode;
+
+      // Navigation buttons
+      $("brandHomeBtn").addEventListener("click", () => setScreen("entry"));
+      $("navEntryBtn").addEventListener("click", () => setScreen("entry"));
+      $("navSenderBtn").addEventListener("click", () => {
+        if (!state.nickname && $("entryNickname").value.trim()) {
+          state.nickname = $("entryNickname").value.trim();
+        }
+        if (!state.dispatchCode && $("entryDispatchCode").value.trim()) {
+          state.dispatchCode = $("entryDispatchCode").value.trim();
+        }
+        setScreen("sender");
+      });
+      $("navReceiverBtn").addEventListener("click", () => setScreen("receiver"));
+
+      // Entry screen actions
+      $("entryForm").addEventListener("submit", handleEntrySubmit);
+      $("quickReceiverFromEntryBtn").addEventListener("click", () => setScreen("receiver"));
+      $("seedDemoBtn").addEventListener("click", seedSampleDispatch);
+
+      // Sender screen actions
+      $("editCodeFromSenderBtn").addEventListener("click", () => setScreen("entry"));
+      $("senderForm").addEventListener("submit", handleSenderDispatchSubmit);
+      $("sendAnotherBtn").addEventListener("click", resetSenderComposer);
+      $("goToReceiverAfterSendBtn").addEventListener("click", () => {
+        resetSenderComposer();
+        setScreen("receiver");
+        if (state.matchedDispatch) {
+          renderSealedLetterPreview(state.matchedDispatch);
+        }
+      });
+
+      $("copyConfirmedCodeBtn").addEventListener("click", () => {
+        const codeText = $("confirmedCodeDisplay").textContent.trim();
+        const helperInput = document.createElement("input");
+        helperInput.value = codeText;
+        document.body.appendChild(helperInput);
+        helperInput.select();
+        try {
+          document.execCommand("copy");
+          showBanner(`Copied dispatch code "${codeText}" to clipboard.`, "success");
+        } catch (err) {
+          showBanner(`Dispatch code: ${codeText}`, "info");
+        }
+        document.body.removeChild(helperInput);
+      });
+
+      // Receiver screen actions
+      $("receiverLookupForm").addEventListener("submit", handleReceiverLookupSubmit);
+      $("breakSealBtn").addEventListener("click", handleBreakSeal);
+      $("searchAnotherLetterBtn").addEventListener("click", () => {
+        $("openedLetterStage").classList.add("hidden");
+        $("sealedLetterStage").classList.add("hidden");
+        $("receiverCodeInput").focus();
+      });
+
+      $("clearStorageBtn").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state.matchedDispatch = null;
+        $("sealedLetterStage").classList.add("hidden");
+        $("openedLetterStage").classList.add("hidden");
+        renderSavedDispatchesList();
+        showBanner("Cleared all local dispatches stored in this browser.", "info");
+      });
+
+      // Start on entry gatehouse
+      setScreen("entry");
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
 </body>
 </html>
