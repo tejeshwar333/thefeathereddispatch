@@ -365,6 +365,12 @@ const normaliseName = value => value.trim().normalize("NFKC").toLocaleLowerCase(
 const setFeedback = (id,message,type="notice") => {
   const el=$(id);el.className=type;el.textContent=message;
 };
+function withTimeout(promise,ms=10000,label="Firestore request"){
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" timed out. Check your connection and Firestore rules.")),ms))
+  ]);
+}
 function randomCode(length=10){
   const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);
@@ -493,7 +499,7 @@ async function dispatch(){
       createdAt:firebase.firestore.FieldValue.serverTimestamp(),
       schemaVersion:1
     };
-    await state.db.collection("letters").doc(docId).set(payload);
+    await withTimeout(state.db.collection("letters").doc(docId).set(payload),10000,"Saving letter");
     setTimeout(()=>{
       sky.style.display="none";btn.disabled=false;
       $("dispatchResult").classList.remove("hidden");
@@ -524,7 +530,7 @@ async function retrieveLetter(){
   btn.disabled=true;setFeedback("receiverFeedback","Searching the post office archives...","notice");
   try{
     const docId=await makeDocumentId(name,code);
-    const snap=await state.db.collection("letters").doc(docId).get();
+    const snap=await withTimeout(state.db.collection("letters").doc(docId).get(),10000,"Retrieving letter");
     if(!snap.exists){setFeedback("receiverFeedback","No letter matched that exact name and code. Check both details and try again.","notice error");btn.disabled=false;return;}
     const data=snap.data();
     if(normaliseName(name)!==data.recipientKey){setFeedback("receiverFeedback","The recipient name does not match this letter.","notice error");btn.disabled=false;return;}
