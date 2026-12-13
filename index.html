@@ -389,13 +389,12 @@ function firebaseConfigured(){
 async function initialiseFirebase(){
   if(!firebaseConfigured()){
     $("configNotice").classList.remove("hidden");
-    $("configNotice").textContent="Firebase is not connected yet. Add your Firebase web-app configuration in the code and enable Anonymous Authentication to send and receive letters.";
+    $("configNotice").textContent="Firebase is not connected yet. Add your Firebase web-app configuration in the code to send and receive letters.";
     return false;
   }
   try{
     if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
-    state.auth=firebase.auth();state.db=firebase.firestore();
-    await state.auth.signInAnonymously();
+    state.db=firebase.firestore();
     state.authReady=true;
     return true;
   }catch(error){
